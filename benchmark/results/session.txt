@@ -1,4 +1,4 @@
-Date: 2026-12-05 08:32:23 UTC
+Date: 2026-12-05 15:19:01 UTC
 Logical CPUs detected by R: 5
 Physical CPUs detected by R: 5
 Total detected RAM (GiB): 33.29
@@ -12,6 +12,7 @@ ps 1.9.3
 parallelDist 0.2.7
 proxy 0.4.29
 rdist 0.0.6
+cluster 2.1.8.3
 ggplot2 4.0.5
 
 R version 4.5.3 (2026-03-11)
@@ -42,4 +43,5 @@ loaded via a namespace (and not attached):
 [16] S7_1.0.0             processx_3.10.0      scales_1.4.0
 [19] callr_3.7.6          vctrs_0.7.3          grid_4.5.3
 [22] proxy_0.4-29         compiler_4.5.3       tools_4.5.3
-[25] rdist_0.0.6          Rcpp_1.1.2           rlang_1.3.0
+[25] cluster_2.1.8.3      rdist_0.0.6          Rcpp_1.1.2
+[28] rlang_1.3.0

@@ -1,8 +1,14 @@
 fastDist benchmark report
 
-- A: 5000 rows. B: 1000, 5000, 10000 rows. Columns: 100.
+- Matrix inputs: A has 5000 rows, B has 1000, 5000, 10000 rows, and both have 100 columns.
+- Mixed Gower: 100, 500, 1000 rows per table and five columns.
+- Mixed data include numeric and nominal missing values, ordered factors,
+  asymmetric logicals, and symmetric 0/1 indicators.
+- Within-table comparisons report b_rows as NA because they use only A.
+- Cosine and Pearson cases include oppositely signed rows.
+- Jaccard similarity uses nonempty sets.
 - Seed: 123. Minkowski p = 2. Repetitions: 5. Tolerance: 1e-06.
-- Cases measured: 69. Cases excluded: 15.
+- Cases measured: 99. Cases excluded: 15.
 
 How to read the measurements
 
@@ -14,235 +20,325 @@ How to read the measurements
 
 Results
 
-    method b_rows      package a_rows n_features threads max_abs_diff
- euclidean   1000     fastDist   5000        100       4    0.000e+00
- euclidean   1000 parallelDist   5000        100       4    1.066e-14
- euclidean   1000        proxy   5000        100       1    1.599e-14
- euclidean   1000        rdist   5000        100       1    1.066e-14
- manhattan   1000     fastDist   5000        100       4    0.000e+00
- manhattan   1000 parallelDist   5000        100       4    1.990e-13
- manhattan   1000        proxy   5000        100       1    0.000e+00
- manhattan   1000        rdist   5000        100       1    1.990e-13
- minkowski   1000     fastDist   5000        100       4    0.000e+00
- minkowski   1000 parallelDist   5000        100       4    1.421e-14
- minkowski   1000        proxy   5000        100       1    0.000e+00
- minkowski   1000        rdist   5000        100       1    1.421e-14
-  canberra   1000     fastDist   5000        100       4    0.000e+00
-  canberra   1000        rdist   5000        100       1    9.948e-14
-  supremum   1000     fastDist   5000        100       4    0.000e+00
-  supremum   1000 parallelDist   5000        100       4    0.000e+00
-  supremum   1000        proxy   5000        100       1    0.000e+00
-  supremum   1000        rdist   5000        100       1    0.000e+00
-   hamming   1000     fastDist   5000        100       4    0.000e+00
-   jaccard   1000     fastDist   5000        100       4    0.000e+00
-   jaccard   1000 parallelDist   5000        100       4    1.110e-16
-   jaccard   1000        proxy   5000        100       1    1.110e-16
-   jaccard   1000        rdist   5000        100       1    1.110e-16
- euclidean   5000     fastDist   5000        100       4    0.000e+00
- euclidean   5000 parallelDist   5000        100       4    1.066e-14
- euclidean   5000        proxy   5000        100       1    1.421e-14
- euclidean   5000        rdist   5000        100       1    1.066e-14
- manhattan   5000     fastDist   5000        100       4    0.000e+00
- manhattan   5000 parallelDist   5000        100       4    2.274e-13
- manhattan   5000        proxy   5000        100       1    0.000e+00
- manhattan   5000        rdist   5000        100       1    2.274e-13
- minkowski   5000     fastDist   5000        100       4    0.000e+00
- minkowski   5000 parallelDist   5000        100       4    1.421e-14
- minkowski   5000        proxy   5000        100       1    0.000e+00
- minkowski   5000        rdist   5000        100       1    1.421e-14
-  canberra   5000     fastDist   5000        100       4    0.000e+00
-  canberra   5000        rdist   5000        100       1    9.948e-14
-  supremum   5000     fastDist   5000        100       4    0.000e+00
-  supremum   5000 parallelDist   5000        100       4    0.000e+00
-  supremum   5000        proxy   5000        100       1    0.000e+00
-  supremum   5000        rdist   5000        100       1    0.000e+00
-   hamming   5000     fastDist   5000        100       4    0.000e+00
-   jaccard   5000     fastDist   5000        100       4    0.000e+00
-   jaccard   5000 parallelDist   5000        100       4    1.110e-16
-   jaccard   5000        proxy   5000        100       1    1.110e-16
-   jaccard   5000        rdist   5000        100       1    1.110e-16
- euclidean  10000     fastDist   5000        100       4    0.000e+00
- euclidean  10000 parallelDist   5000        100       4    1.066e-14
- euclidean  10000        proxy   5000        100       1    1.421e-14
- euclidean  10000        rdist   5000        100       1    1.066e-14
- manhattan  10000     fastDist   5000        100       4    0.000e+00
- manhattan  10000 parallelDist   5000        100       4    2.274e-13
- manhattan  10000        proxy   5000        100       1    0.000e+00
- manhattan  10000        rdist   5000        100       1    2.274e-13
- minkowski  10000     fastDist   5000        100       4    0.000e+00
- minkowski  10000 parallelDist   5000        100       4    1.421e-14
- minkowski  10000        proxy   5000        100       1    0.000e+00
- minkowski  10000        rdist   5000        100       1    1.421e-14
-  canberra  10000     fastDist   5000        100       4    0.000e+00
-  canberra  10000        rdist   5000        100       1    1.137e-13
-  supremum  10000     fastDist   5000        100       4    0.000e+00
-  supremum  10000 parallelDist   5000        100       4    0.000e+00
-  supremum  10000        proxy   5000        100       1    0.000e+00
-  supremum  10000        rdist   5000        100       1    0.000e+00
-   hamming  10000     fastDist   5000        100       4    0.000e+00
-   jaccard  10000     fastDist   5000        100       4    0.000e+00
-   jaccard  10000 parallelDist   5000        100       4    1.110e-16
-   jaccard  10000        proxy   5000        100       1    1.110e-16
-   jaccard  10000        rdist   5000        100       1    1.110e-16
- mean_seconds effective_cores peak_rss_mib additional_rss_mib fastdist_seconds
-       0.2240          3.4338        150.0              75.15           0.2240
-       1.4257          3.1202        668.0             592.20           0.2240
-       2.5075          0.9998        112.6              42.01           0.2240
-       0.3455          1.0014        150.8              76.32           0.2240
-       0.1524          3.5882        151.0              76.08           0.1524
-       1.2928          3.0993        668.0             592.20           0.1524
-       2.6043          1.0001        112.6              42.01           0.1524
-       0.3662          1.0018        150.7              76.30           0.1524
-       0.2550          3.0304        147.2              72.30           0.2550
-       1.5100          3.1107        668.0             592.19           0.2550
-       3.1312          1.0000        112.6              42.00           0.2550
-       0.3379          1.0026        150.8              76.32           0.2550
-       0.2478          3.5498        147.3              72.34           0.2478
-       1.2103          1.0004        150.7              76.30           0.2478
-       0.1571          3.5964        149.3              74.38           0.1571
-       1.4134          3.1477        668.0             592.20           0.1571
-       2.3670          0.9986        112.6              42.01           0.1571
-       0.3008          1.0006        150.6              76.21           0.1571
-       0.7117          3.8096        147.7              72.81           0.7117
-       0.2073          3.3485        150.7              75.82           0.2073
-       1.5270          3.1550        668.0             592.20           0.2073
-       6.3595          0.9978        151.5              80.16           0.2073
-       3.6353          0.9975        149.8              75.31           0.2073
-       0.9699          3.4388        452.8             374.80           0.9699
-       4.3189          2.8678       1803.2            1724.37           0.9699
-      12.8830          0.9978        272.1             198.42           0.9699
-       2.2066          0.9978        459.0             381.50           0.9699
-       0.9974          3.3525        456.8             378.84           0.9974
-       4.0934          2.8668       1803.2            1724.37           0.9974
-      13.2459          0.9973        272.1             198.42           0.9974
-       2.0152          0.9999        458.7             381.28           0.9974
-       1.2295          2.9170        458.1             380.17           1.2295
-       4.3139          2.9576       1803.2            1724.36           1.2295
-      16.3825          0.9991        272.1             198.41           1.2295
-       2.1747          0.9974        459.0             381.50           1.2295
-       1.2684          3.4887        458.7             380.75           1.2684
-       6.5829          0.9997        459.0             381.49           1.2684
-       0.8355          3.4380        458.7             380.72           0.8355
-       4.3325          3.0026       1803.2            1724.37           0.8355
-      12.2663          0.9972        272.1             198.42           0.8355
-       1.8785          0.9988        458.7             381.18           0.8355
-       3.7157          3.7452        454.4             376.44           3.7157
-       1.1278          3.4680        457.7             379.70           1.1278
-       4.6361          2.9828       1803.2            1724.37           1.1278
-      33.0694          0.9964        457.2             381.65           1.1278
-      20.3319          0.9973        458.9             381.38           1.1278
-       2.0661          3.3510        844.4             762.62           2.0661
-       9.8057          2.9713       3908.9            3826.22           2.0661
-      25.8586          0.9985        470.4             392.97           2.0661
-       4.5569          0.9983        844.3             762.96           2.0661
-       2.0078          3.2465        844.6             762.88           2.0078
-       9.6236          2.9743       3908.9            3826.22           2.0078
-      26.8336          0.9974        470.4             392.97           2.0078
-       4.7470          0.9980        843.3             762.00           2.0078
-       2.6596          2.9332        844.7             762.95           2.6596
-      12.4632          2.8349       3908.9            3826.21           2.6596
-      32.7232          0.9976        470.4             392.96           2.6596
-       4.7993          0.9966        844.3             762.96           2.6596
-       3.3457          3.2874        844.2             762.46           3.3457
-      14.8814          0.9983        843.8             762.54           3.3457
-       1.9390          3.3283        844.6             762.79           1.9390
-      10.6001          2.9758       3908.9            3826.23           1.9390
-      24.2471          0.9983        470.4             392.97           1.9390
-       4.1768          0.9984        843.8             762.60           1.9390
-       7.8423          3.6544        844.7             762.91           7.8423
-       2.2446          3.3804        844.0             762.32           2.2446
-      12.9167          2.8045       3908.9            3826.23           2.2446
-      65.6325          0.9979        855.7             778.26           2.2446
-      42.2054          0.9979        844.1             762.77           2.2446
- speedup_vs_fastdist
-               1.000
-               6.366
-              11.196
-               1.543
-               1.000
-               8.485
-              17.094
-               2.403
-               1.000
-               5.921
-              12.278
-               1.325
-               1.000
-               4.884
-               1.000
-               8.994
-              15.062
-               1.914
-               1.000
-               1.000
-               7.367
-              30.683
-              17.539
-               1.000
-               4.453
-              13.283
-               2.275
-               1.000
-               4.104
-              13.280
-               2.020
-               1.000
-               3.509
-              13.325
-               1.769
-               1.000
-               5.190
-               1.000
-               5.186
-              14.682
-               2.248
-               1.000
-               1.000
-               4.111
-              29.322
-              18.028
-               1.000
-               4.746
-              12.516
-               2.206
-               1.000
-               4.793
-              13.365
-               2.364
-               1.000
-               4.686
-              12.304
-               1.805
-               1.000
-               4.448
-               1.000
-               5.467
-              12.505
-               2.154
-               1.000
-               1.000
-               5.755
-              29.240
-              18.803
+           scenario                 method a_rows b_rows n_features
+     cross_distance              euclidean   5000   1000        100
+     cross_distance              euclidean   5000   1000        100
+     cross_distance              euclidean   5000   1000        100
+     cross_distance              euclidean   5000   1000        100
+     cross_distance              manhattan   5000   1000        100
+     cross_distance              manhattan   5000   1000        100
+     cross_distance              manhattan   5000   1000        100
+     cross_distance              manhattan   5000   1000        100
+     cross_distance              minkowski   5000   1000        100
+     cross_distance              minkowski   5000   1000        100
+     cross_distance              minkowski   5000   1000        100
+     cross_distance              minkowski   5000   1000        100
+     cross_distance               canberra   5000   1000        100
+     cross_distance               canberra   5000   1000        100
+     cross_distance               supremum   5000   1000        100
+     cross_distance               supremum   5000   1000        100
+     cross_distance               supremum   5000   1000        100
+     cross_distance               supremum   5000   1000        100
+     cross_distance                hamming   5000   1000        100
+     cross_distance                jaccard   5000   1000        100
+     cross_distance                jaccard   5000   1000        100
+     cross_distance                jaccard   5000   1000        100
+     cross_distance                jaccard   5000   1000        100
+   cross_similarity      cosine_similarity   5000   1000        100
+   cross_similarity      cosine_similarity   5000   1000        100
+   cross_similarity correlation_similarity   5000   1000        100
+   cross_similarity correlation_similarity   5000   1000        100
+   cross_similarity     jaccard_similarity   5000   1000        100
+   cross_similarity     jaccard_similarity   5000   1000        100
+     cross_distance              euclidean   5000   5000        100
+     cross_distance              euclidean   5000   5000        100
+     cross_distance              euclidean   5000   5000        100
+     cross_distance              euclidean   5000   5000        100
+     cross_distance              manhattan   5000   5000        100
+     cross_distance              manhattan   5000   5000        100
+     cross_distance              manhattan   5000   5000        100
+     cross_distance              manhattan   5000   5000        100
+     cross_distance              minkowski   5000   5000        100
+     cross_distance              minkowski   5000   5000        100
+     cross_distance              minkowski   5000   5000        100
+     cross_distance              minkowski   5000   5000        100
+     cross_distance               canberra   5000   5000        100
+     cross_distance               canberra   5000   5000        100
+     cross_distance               supremum   5000   5000        100
+     cross_distance               supremum   5000   5000        100
+     cross_distance               supremum   5000   5000        100
+     cross_distance               supremum   5000   5000        100
+     cross_distance                hamming   5000   5000        100
+     cross_distance                jaccard   5000   5000        100
+     cross_distance                jaccard   5000   5000        100
+     cross_distance                jaccard   5000   5000        100
+     cross_distance                jaccard   5000   5000        100
+   cross_similarity      cosine_similarity   5000   5000        100
+   cross_similarity      cosine_similarity   5000   5000        100
+   cross_similarity correlation_similarity   5000   5000        100
+   cross_similarity correlation_similarity   5000   5000        100
+   cross_similarity     jaccard_similarity   5000   5000        100
+   cross_similarity     jaccard_similarity   5000   5000        100
+     cross_distance              euclidean   5000  10000        100
+     cross_distance              euclidean   5000  10000        100
+     cross_distance              euclidean   5000  10000        100
+     cross_distance              euclidean   5000  10000        100
+     cross_distance              manhattan   5000  10000        100
+     cross_distance              manhattan   5000  10000        100
+     cross_distance              manhattan   5000  10000        100
+     cross_distance              manhattan   5000  10000        100
+     cross_distance              minkowski   5000  10000        100
+     cross_distance              minkowski   5000  10000        100
+     cross_distance              minkowski   5000  10000        100
+     cross_distance              minkowski   5000  10000        100
+     cross_distance               canberra   5000  10000        100
+     cross_distance               canberra   5000  10000        100
+     cross_distance               supremum   5000  10000        100
+     cross_distance               supremum   5000  10000        100
+     cross_distance               supremum   5000  10000        100
+     cross_distance               supremum   5000  10000        100
+     cross_distance                hamming   5000  10000        100
+     cross_distance                jaccard   5000  10000        100
+     cross_distance                jaccard   5000  10000        100
+     cross_distance                jaccard   5000  10000        100
+     cross_distance                jaccard   5000  10000        100
+   cross_similarity      cosine_similarity   5000  10000        100
+   cross_similarity      cosine_similarity   5000  10000        100
+   cross_similarity correlation_similarity   5000  10000        100
+   cross_similarity correlation_similarity   5000  10000        100
+   cross_similarity     jaccard_similarity   5000  10000        100
+   cross_similarity     jaccard_similarity   5000  10000        100
+  mixed_gower_cross      gower_mixed_cross    100    100          5
+  mixed_gower_cross      gower_mixed_cross    100    100          5
+ mixed_gower_within     gower_mixed_within    100     NA          5
+ mixed_gower_within     gower_mixed_within    100     NA          5
+  mixed_gower_cross      gower_mixed_cross    500    500          5
+  mixed_gower_cross      gower_mixed_cross    500    500          5
+ mixed_gower_within     gower_mixed_within    500     NA          5
+ mixed_gower_within     gower_mixed_within    500     NA          5
+  mixed_gower_cross      gower_mixed_cross   1000   1000          5
+  mixed_gower_cross      gower_mixed_cross   1000   1000          5
+ mixed_gower_within     gower_mixed_within   1000     NA          5
+ mixed_gower_within     gower_mixed_within   1000     NA          5
+      package threads max_abs_diff mean_seconds effective_cores peak_rss_mib
+     fastDist       4    0.000e+00    2.443e-01          3.7047       150.84
+ parallelDist       4    1.066e-14    1.399e+00          3.1356       667.95
+        proxy       1    1.599e-14    2.609e+00          1.0002       112.58
+        rdist       1    1.066e-14    3.446e-01          1.0022       150.75
+     fastDist       4    0.000e+00    1.737e-01          3.6089       150.70
+ parallelDist       4    1.990e-13    1.402e+00          3.0727       667.95
+        proxy       1    0.000e+00    2.564e+00          0.9998       112.58
+        rdist       1    1.990e-13    3.698e-01          1.0005       150.33
+     fastDist       4    0.000e+00    3.011e-01          3.1054       149.18
+ parallelDist       4    1.421e-14    1.530e+00          3.1119       667.96
+        proxy       1    0.000e+00    3.182e+00          0.9986       112.58
+        rdist       1    1.421e-14    3.511e-01          1.0027       150.75
+     fastDist       4    0.000e+00    2.390e-01          3.6297       143.27
+        rdist       1    9.948e-14    1.276e+00          1.0003       149.56
+     fastDist       4    0.000e+00    1.903e-01          3.4704       145.66
+ parallelDist       4    0.000e+00    1.512e+00          3.1313       667.95
+        proxy       1    0.000e+00    2.400e+00          0.9983       112.58
+        rdist       1    0.000e+00    3.220e-01          1.0016       149.34
+     fastDist       4    0.000e+00    7.072e-01          3.8396       148.38
+     fastDist       4    0.000e+00    1.965e-01          3.5729       150.69
+ parallelDist       4    1.110e-16    1.569e+00          3.1139       667.95
+        proxy       1    1.110e-16    6.237e+00          1.0000       151.48
+        rdist       1    1.110e-16    3.628e+00          0.9986       150.46
+     fastDist       4    0.000e+00    2.238e-01          3.4396       149.02
+        proxy       1    1.110e-16    2.504e+00          1.0003       108.77
+     fastDist       4    0.000e+00    1.648e-01          3.5912       149.64
+        proxy       1    5.551e-16    5.184e+01          0.9990       109.29
+     fastDist       4    0.000e+00    1.716e-01          3.6098       150.64
+        proxy       1    1.110e-16    6.430e+00          0.9983       113.34
+     fastDist       4    0.000e+00    9.371e-01          3.4499       455.36
+ parallelDist       4    1.066e-14    4.395e+00          2.9279      1803.18
+        proxy       1    1.421e-14    1.268e+01          0.9988       272.04
+        rdist       1    1.066e-14    2.271e+00          0.9991       458.98
+     fastDist       4    0.000e+00    1.001e+00          3.4115       457.81
+ parallelDist       4    2.274e-13    4.426e+00          2.8937      1803.18
+        proxy       1    0.000e+00    1.285e+01          0.9987       272.04
+        rdist       1    2.274e-13    2.067e+00          0.9992       458.50
+     fastDist       4    0.000e+00    1.273e+00          2.8845       459.17
+ parallelDist       4    1.421e-14    4.284e+00          2.9856      1803.19
+        proxy       1    0.000e+00    1.621e+01          0.9983       272.05
+        rdist       1    1.421e-14    2.124e+00          0.9991       458.98
+     fastDist       4    0.000e+00    1.447e+00          3.5483       459.17
+        rdist       1    9.948e-14    6.828e+00          0.9985       458.21
+     fastDist       4    0.000e+00    1.051e+00          3.3912       457.54
+ parallelDist       4    0.000e+00    4.893e+00          2.9973      1803.17
+        proxy       1    0.000e+00    1.246e+01          0.9984       272.04
+        rdist       1    0.000e+00    1.941e+00          0.9985       458.68
+     fastDist       4    0.000e+00    3.650e+00          3.7562       459.44
+     fastDist       4    0.000e+00    1.106e+00          3.5456       458.60
+ parallelDist       4    1.110e-16    4.823e+00          2.9480      1803.18
+        proxy       1    1.110e-16    3.280e+01          0.9984       457.18
+        rdist       1    1.110e-16    2.098e+01          0.9986       458.82
+     fastDist       4    0.000e+00    1.265e+00          3.5325       459.41
+        proxy       1    1.110e-16    1.330e+01          0.9986       264.41
+     fastDist       4    0.000e+00    1.144e+00          3.3265       458.05
+        proxy       1    5.551e-16    2.609e+02          0.9996       264.95
+     fastDist       4    0.000e+00    1.175e+00          3.3727       459.19
+        proxy       1    1.110e-16    3.320e+01          0.9981       273.95
+     fastDist       4    0.000e+00    2.462e+00          3.3544       844.84
+ parallelDist       4    1.066e-14    1.366e+01          2.7654      3908.85
+        proxy       1    1.421e-14    2.670e+01          0.9990       470.40
+        rdist       1    1.066e-14    5.011e+00          0.9978       844.27
+     fastDist       4    0.000e+00    2.194e+00          3.2817       843.53
+ parallelDist       4    2.274e-13    1.079e+01          2.9467      3908.84
+        proxy       1    0.000e+00    2.830e+01          0.9983       470.40
+        rdist       1    2.274e-13    4.823e+00          0.9986       843.39
+     fastDist       4    0.000e+00    2.801e+00          2.9091       839.84
+ parallelDist       4    1.421e-14    1.102e+01          3.0132      3908.86
+        proxy       1    0.000e+00    3.251e+01          0.9985       470.41
+        rdist       1    1.421e-14    4.664e+00          0.9975       844.27
+     fastDist       4    0.000e+00    2.585e+00          3.4018       843.74
+        rdist       1    1.137e-13    1.475e+01          0.9989       844.00
+     fastDist       4    0.000e+00    2.224e+00          3.2867       844.03
+ parallelDist       4    0.000e+00    1.175e+01          2.9604      3908.85
+        proxy       1    0.000e+00    2.477e+01          0.9983       470.40
+        rdist       1    0.000e+00    4.505e+00          0.9986       844.16
+     fastDist       4    0.000e+00    7.731e+00          3.6341       844.16
+     fastDist       4    0.000e+00    2.503e+00          3.4050       844.73
+ parallelDist       4    1.110e-16    1.390e+01          3.0376      3908.85
+        proxy       1    1.110e-16    6.736e+01          0.9980       855.69
+        rdist       1    1.110e-16    4.277e+01          0.9983       844.04
+     fastDist       4    0.000e+00    2.396e+00          3.2611       844.82
+        proxy       1    1.110e-16    2.784e+01          0.9985       458.96
+     fastDist       4    0.000e+00    2.144e+00          3.4243       843.75
+        proxy       1    6.106e-16    5.296e+02          0.9994       459.49
+     fastDist       4    0.000e+00    2.619e+00          3.3826       844.43
+        proxy       1    1.110e-16    6.410e+01          0.9987       474.22
+     fastDist       4    0.000e+00    6.275e-04              NA        69.91
+        proxy       1    1.665e-16    1.945e+00          0.9976        66.06
+     fastDist       4    0.000e+00    6.028e-04              NA        69.91
+      cluster       1    1.110e-16    1.630e-03              NA        66.09
+     fastDist       4    0.000e+00    2.349e-03              NA        72.32
+        proxy       1    1.665e-16    4.939e+01          0.9994        67.90
+     fastDist       4    0.000e+00    1.583e-03              NA        72.29
+      cluster       1    1.110e-16    1.312e-02              NA        83.75
+     fastDist       4    0.000e+00    1.052e-02              NA        78.03
+        proxy       1    1.665e-16    1.904e+02          0.9994        81.28
+     fastDist       4    0.000e+00    6.750e-03              NA        78.01
+      cluster       1    1.110e-16    4.566e-02          1.0416       119.52
+ additional_rss_mib fastdist_seconds speedup_vs_fastdist
+          7.588e+01        0.2443422               1.000
+          5.922e+02        0.2443422               5.727
+          4.201e+01        0.2443422              10.678
+          7.632e+01        0.2443422               1.410
+          7.569e+01        0.1737370               1.000
+          5.922e+02        0.1737370               8.069
+          4.201e+01        0.1737370              14.759
+          7.592e+01        0.1737370               2.129
+          7.418e+01        0.3010537               1.000
+          5.922e+02        0.3010537               5.081
+          4.200e+01        0.3010537              10.571
+          7.632e+01        0.3010537               1.166
+          6.833e+01        0.2389569               1.000
+          7.516e+01        0.2389569               5.338
+          7.063e+01        0.1903373               1.000
+          5.922e+02        0.1903373               7.944
+          4.201e+01        0.1903373              12.608
+          7.494e+01        0.1903373               1.692
+          7.341e+01        0.7071578               1.000
+          7.566e+01        0.1965167               1.000
+          5.922e+02        0.1965167               7.984
+          8.016e+01        0.1965167              31.736
+          7.604e+01        0.1965167              18.463
+          7.404e+01        0.2238239               1.000
+          3.821e+01        0.2238239              11.189
+          7.462e+01        0.1647912               1.000
+          3.820e+01        0.1647912             314.597
+          7.566e+01        0.1715898               1.000
+          4.203e+01        0.1715898              37.471
+          3.773e+02        0.9371060               1.000
+          1.724e+03        0.9371060               4.690
+          1.984e+02        0.9371060              13.534
+          3.815e+02        0.9371060               2.423
+          3.797e+02        1.0013864               1.000
+          1.724e+03        1.0013864               4.420
+          1.984e+02        1.0013864              12.830
+          3.810e+02        1.0013864               2.064
+          3.811e+02        1.2727790               1.000
+          1.724e+03        1.2727790               3.366
+          1.984e+02        1.2727790              12.739
+          3.815e+02        1.2727790               1.669
+          3.811e+02        1.4469993               1.000
+          3.808e+02        1.4469993               4.719
+          3.795e+02        1.0510241               1.000
+          1.724e+03        1.0510241               4.655
+          1.984e+02        1.0510241              11.859
+          3.812e+02        1.0510241               1.847
+          3.814e+02        3.6496712               1.000
+          3.805e+02        1.1059810               1.000
+          1.724e+03        1.1059810               4.361
+          3.817e+02        1.1059810              29.655
+          3.814e+02        1.1059810              18.970
+          3.813e+02        1.2650469               1.000
+          1.908e+02        1.2650469              10.516
+          3.800e+02        1.1435874               1.000
+          1.908e+02        1.1435874             228.161
+          3.811e+02        1.1751453               1.000
+          2.002e+02        1.1751453              28.248
+          7.629e+02        2.4624788               1.000
+          3.826e+03        2.4624788               5.546
+          3.930e+02        2.4624788              10.842
+          7.630e+02        2.4624788               2.035
+          7.616e+02        2.1935872               1.000
+          3.826e+03        2.1935872               4.920
+          3.930e+02        2.1935872              12.900
+          7.621e+02        2.1935872               2.199
+          7.579e+02        2.8013044               1.000
+          3.826e+03        2.8013044               3.932
+          3.930e+02        2.8013044              11.606
+          7.630e+02        2.8013044               1.665
+          7.619e+02        2.5854794               1.000
+          7.627e+02        2.5854794               5.706
+          7.621e+02        2.2239185               1.000
+          3.826e+03        2.2239185               5.282
+          3.930e+02        2.2239185              11.139
+          7.629e+02        2.2239185               2.026
+          7.623e+02        7.7313358               1.000
+          7.629e+02        2.5025456               1.000
+          3.826e+03        2.5025456               5.553
+          7.783e+02        2.5025456              26.918
+          7.628e+02        2.5025456              17.092
+          7.629e+02        2.3959147               1.000
+          3.815e+02        2.3959147              11.621
+          7.619e+02        2.1442272               1.000
+          3.815e+02        2.1442272             246.967
+          7.625e+02        2.6187839               1.000
+          3.968e+02        2.6187839              24.478
+          5.078e-02        0.0006275               1.000
+          1.953e-02        0.0006275            3098.878
+          5.078e-02        0.0006028               1.000
+          2.344e-02        0.0006028               2.704
+          5.078e-02        0.0023494               1.000
+          1.953e-02        0.0023494           21023.375
+          5.078e-02        0.0015830               1.000
+          1.754e+01        0.0015830               8.286
+          7.680e+00        0.0105225               1.000
+          1.519e+01        0.0105225           18097.704
+          7.680e+00        0.0067501               1.000
+          5.329e+01        0.0067501               6.764
 
 Exclusions
 
-      package   method b_rows max_abs_diff
- parallelDist canberra   1000 4.085050e+08
-        proxy canberra   1000 4.085050e+08
- parallelDist  hamming   1000 7.425000e+01
-        proxy  hamming   1000           NA
-        rdist  hamming   1000 7.425000e+01
- parallelDist canberra   5000 1.285491e+09
-        proxy canberra   5000 1.285491e+09
- parallelDist  hamming   5000 7.524000e+01
-        proxy  hamming   5000           NA
-        rdist  hamming   5000 7.524000e+01
- parallelDist canberra  10000 5.721598e+09
-        proxy canberra  10000 5.721598e+09
- parallelDist  hamming  10000 7.821000e+01
-        proxy  hamming  10000           NA
-        rdist  hamming  10000 7.821000e+01
+      package   method       scenario a_rows b_rows max_abs_diff
+ parallelDist canberra cross_distance   5000   1000 4.085050e+08
+        proxy canberra cross_distance   5000   1000 4.085050e+08
+ parallelDist  hamming cross_distance   5000   1000 7.425000e+01
+        proxy  hamming cross_distance   5000   1000           NA
+        rdist  hamming cross_distance   5000   1000 7.425000e+01
+ parallelDist canberra cross_distance   5000   5000 1.285491e+09
+        proxy canberra cross_distance   5000   5000 1.285491e+09
+ parallelDist  hamming cross_distance   5000   5000 7.524000e+01
+        proxy  hamming cross_distance   5000   5000           NA
+        rdist  hamming cross_distance   5000   5000 7.524000e+01
+ parallelDist canberra cross_distance   5000  10000 5.721598e+09
+        proxy canberra cross_distance   5000  10000 5.721598e+09
+ parallelDist  hamming cross_distance   5000  10000 7.821000e+01
+        proxy  hamming cross_distance   5000  10000           NA
+        rdist  hamming cross_distance   5000  10000 7.821000e+01
                                             reason
  Difference is non-finite or exceeds the tolerance
  Difference is non-finite or exceeds the tolerance
@@ -262,7 +358,7 @@ Exclusions
 
 Session
 
-Date: 2026-12-05 08:32:23 UTC
+Date: 2026-12-05 15:19:01 UTC
 Logical CPUs detected by R: 5
 Physical CPUs detected by R: 5
 Total detected RAM (GiB): 33.29
@@ -276,6 +372,7 @@ ps 1.9.3
 parallelDist 0.2.7
 proxy 0.4.29
 rdist 0.0.6
+cluster 2.1.8.3
 ggplot2 4.0.5
 
 R version 4.5.3 (2026-03-11)
@@ -306,4 +403,5 @@ loaded via a namespace (and not attached):
 [16] S7_1.0.0             processx_3.10.0      scales_1.4.0
 [19] callr_3.7.6          vctrs_0.7.3          grid_4.5.3
 [22] proxy_0.4-29         compiler_4.5.3       tools_4.5.3
-[25] rdist_0.0.6          Rcpp_1.1.2           rlang_1.3.0
+[25] cluster_2.1.8.3      rdist_0.0.6          Rcpp_1.1.2
+[28] rlang_1.3.0

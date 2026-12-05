@@ -1,26 +1,21 @@
-# Reproducible benchmark: fastDist vs parallelDist, proxy and rdist
+# Reproducible benchmark: fastDist distances and similarities
 # -----------------------------------------------------------------------------
-# Compares the time needed to compute the pairwise cross-distance matrix
-# between the rows of two matrices A (m x k) and B (n x k) for every metric
-# that fastDist shares with parallelDist, proxy, and rdist.
+# Compares cross distances with parallelDist, proxy, and rdist, and signed
+# row similarities with proxy::simil(). Mixed-type Gower is compared with
+# cluster::daisy() within one table and with proxy::dist() across two tables.
 #
-# How each package computes cross distances:
-#   * fastDist::fdist(A, B, ...) computes cross distances directly.
-#   * proxy::dist(A, B, ...) computes cross distances directly.
-#   * rdist::cdist(A, B, ...) computes cross distances directly.
-#   * parallelDist::parDist() computes pairwise distances within one matrix.
-#     We stack A and B, compute the square distance matrix, and extract the
-#     A x B block. The benchmark includes all three operations.
+# parallelDist computes a square distance matrix. Its benchmark includes
+# stacking A and B, computing that matrix, and extracting the A x B block.
 #
 # Before timing, each competitor's result is checked against fastDist using
 # the maximum absolute difference. Missing packages, unsupported methods,
 # errors, and results outside the tolerance are recorded as exclusions.
 #
 # Required packages: fastDist, microbenchmark, callr, and ps.
-# Optional packages: parallelDist, proxy, rdist, and ggplot2.
+# Optional packages: parallelDist, proxy, rdist, cluster, and ggplot2.
 #
 # install.packages(c("microbenchmark", "callr", "ps",
-#                    "parallelDist", "proxy", "rdist", "ggplot2"))
+#                    "parallelDist", "proxy", "rdist", "cluster", "ggplot2"))
 #
 # Run the full benchmark:
 #   Rscript benchmark_comparison.R
@@ -29,6 +24,8 @@
 # Or source the script interactively:
 #   source("benchmark_comparison.R")
 #   results <- run_benchmark()
+#   results <- run_benchmark(methods = c("gower_mixed_cross", "gower_mixed_within"),
+#                            mixed_rows = c(100L, 500L))
 #
 # Output: benchmark-results/report.txt, session.txt, summary.csv,
 # repetitions.csv, exclusions.csv, and timings.png (requires ggplot2).
@@ -36,17 +33,66 @@
 
 method_map <- data.frame(
   fastDist = c("euclidean", "manhattan", "minkowski", "canberra",
-               "supremum", "hamming", "jaccard"),
+               "supremum", "hamming", "jaccard", "cosine_similarity",
+               "correlation_similarity", "jaccard_similarity",
+               "gower_mixed_cross", "gower_mixed_within"),
   parallelDist = c("euclidean", "manhattan", "minkowski", "canberra",
-                   "maximum", "hamming", "binary"),
+                   "maximum", "hamming", "binary", rep(NA_character_, 5)),
   proxy = c("Euclidean", "Manhattan", "Minkowski", "Canberra",
-            "Chebyshev", NA, "Jaccard"),
+            "Chebyshev", NA, "Jaccard", "cosine", "correlation", "Jaccard",
+            "Gower", NA),
   rdist = c("euclidean", "manhattan", "minkowski", "canberra",
-            "maximum", "hamming", "jaccard"),
-  binary = c(FALSE, FALSE, FALSE, FALSE, FALSE, TRUE, TRUE)
+            "maximum", "hamming", "jaccard", rep(NA_character_, 5)),
+  cluster = c(rep(NA_character_, 11), "gower"),
+  scenario = c(rep("cross_distance", 7), rep("cross_similarity", 3),
+               "mixed_gower_cross", "mixed_gower_within"),
+  binary = c(rep(FALSE, 5), TRUE, TRUE, FALSE, FALSE, TRUE, FALSE, FALSE),
+  stringsAsFactors = FALSE
 )
 
-cross_distance <- function(pkg, A, B, method, p, threads) {
+mixed_gower_data <- function(n) {
+  groups <- c("a", "b", "c")
+  grades <- c("low", "medium", "high")
+  x <- data.frame(
+    score = rnorm(n),
+    group = factor(sample(groups, n, replace = TRUE), levels = groups),
+    grade = ordered(sample(grades, n, replace = TRUE), levels = grades),
+    present = sample(c(FALSE, TRUE), n, replace = TRUE),
+    active = sample(0:1, n, replace = TRUE)
+  )
+  # Ensure both tables use the same ordinal endpoints and binary scales.
+  x$grade[1:2] <- grades[c(1, 3)]
+  x$present[1:2] <- c(FALSE, TRUE)
+  x$active[1:2] <- 0:1
+  # Exercise missing values in the numeric and nominal columns.
+  x$score[1L] <- NA_real_
+  x$group[2L] <- NA
+  if (n > 2L) {
+    x$score[sample.int(n, n %/% 10L)] <- NA_real_
+    x$group[sample.int(n, n %/% 10L)] <- NA
+  }
+  x
+}
+
+compute_case <- function(pkg, A, B, method, p, threads, scenario) {
+  if (scenario == "cross_similarity") {
+    if (pkg == "fastDist") {
+      return(fastDist::fsimil(A, B, method = sub("_similarity$", "", method)))
+    }
+    return(as.matrix(proxy::simil(A, B, method = method)))
+  }
+  if (scenario == "mixed_gower_within" || scenario == "mixed_gower_cross") {
+    if (pkg == "fastDist") {
+      return(fastDist::fdist(A, B, method = "gower", type = list(symm = "active")))
+    }
+    if (pkg == "cluster") {
+      return(as.matrix(cluster::daisy(A, metric = method,
+                                      type = list(symm = "active"),
+                                      warnAsym = FALSE)))
+    }
+    return(as.matrix(proxy::dist(A, B, method = method)))
+  }
+
   switch(
     pkg,
     fastDist = {
@@ -86,7 +132,7 @@ cross_distance <- function(pkg, A, B, method, p, threads) {
 }
 
 # Run each case in a separate R process so the parent can sample its RSS.
-measure_case <- function(pkg, A, B, method, p, times, threads) {
+measure_case <- function(pkg, A, B, method, p, times, threads, scenario) {
   work <- tempfile("fastdist-")
   dir.create(work)
   worker <- NULL
@@ -97,8 +143,8 @@ measure_case <- function(pkg, A, B, method, p, times, threads) {
   })
   
   worker <- callr::r_bg(
-    function(compute, pkg, A, B, method, p, times, threads, work) {
-      invisible(compute(pkg, A, B, method, p, threads))
+    function(compute, pkg, A, B, method, p, times, threads, scenario, work) {
+      invisible(compute(pkg, A, B, method, p, threads, scenario))
       rows <- vector("list", times)
       
       for (i in seq_len(times)) {
@@ -110,7 +156,7 @@ measure_case <- function(pkg, A, B, method, p, times, threads) {
         
         cpu_start <- proc.time()
         start <- microbenchmark::get_nanotime()
-        result <- compute(pkg, A, B, method, p, threads)
+        result <- compute(pkg, A, B, method, p, threads, scenario)
         seconds <- (microbenchmark::get_nanotime() - start) / 1e9
         cpu_seconds <- sum((proc.time() - cpu_start)[1:2])
         
@@ -131,7 +177,7 @@ measure_case <- function(pkg, A, B, method, p, times, threads) {
       do.call(rbind, rows)
     },
     args = list(
-      compute = cross_distance,
+      compute = compute_case,
       pkg = pkg,
       A = A,
       B = B,
@@ -139,6 +185,7 @@ measure_case <- function(pkg, A, B, method, p, times, threads) {
       p = p,
       times = times,
       threads = threads,
+      scenario = scenario,
       work = work
     ),
     env = c(
@@ -199,7 +246,8 @@ run_benchmark <- function(a_rows = 5000L,
                           methods = method_map$fastDist,
                           tol = 1e-6,
                           threads = 4L,
-                          output_dir = "benchmark-results") {
+                          output_dir = "benchmark-results",
+                          mixed_rows = c(100L, 500L, 1000L)) {
   required <- c("fastDist", "microbenchmark", "callr", "ps")
   missing <- required[
     !vapply(required, requireNamespace, logical(1), quietly = TRUE)
@@ -208,119 +256,167 @@ run_benchmark <- function(a_rows = 5000L,
     stop("Install these packages: ", paste(missing, collapse = ", "))
   }
   
-  packages <- c("fastDist", "parallelDist", "proxy", "rdist")
+  packages <- c("fastDist", "parallelDist", "proxy", "rdist", "cluster")
   available <- setNames(
     vapply(packages, requireNamespace, logical(1), quietly = TRUE),
     packages
   )
-  stopifnot(times >= 1, threads >= 1, all(methods %in% method_map$fastDist))
-  
-  set.seed(123)
-  A_num <- matrix(rnorm(a_rows * n_features), a_rows, n_features)
-  A_bin <- matrix(rbinom(a_rows * n_features, 1, 0.5), a_rows, n_features) * 1.0
-  
+  stopifnot(times >= 1, threads >= 1, length(methods) > 0L,
+            all(methods %in% method_map$fastDist))
+  selected <- which(method_map$fastDist %in% methods)
+  matrix_cases <- selected[method_map$scenario[selected] %in%
+                             c("cross_distance", "cross_similarity")]
+  mixed_cases <- setdiff(selected, matrix_cases)
+  if (length(mixed_cases)) {
+    stopifnot(length(mixed_rows) > 0L, all(is.finite(mixed_rows)),
+              all(mixed_rows >= 2 & mixed_rows == trunc(mixed_rows)))
+  }
+  if ((length(mixed_cases) || any(method_map$scenario[selected] == "cross_similarity")) &&
+      !"fsimil" %in% getNamespaceExports("fastDist")) {
+    stop("Install fastDist with fsimil() and mixed-data Gower support before benchmarking.")
+  }
+
   summary <- repetitions <- data.frame()
   exclusions <- data.frame(
     package = character(),
     method = character(),
+    scenario = character(),
+    a_rows = integer(),
     b_rows = integer(),
     max_abs_diff = numeric(),
     reason = character()
   )
-  
-  exclude <- function(pkg, method, nb, reason, difference = NA_real_) {
-    exclusions[nrow(exclusions) + 1L, ] <<- list(
-      pkg, method, nb, difference, reason
+
+  benchmark_case <- function(A, B, i) {
+    metric <- method_map$fastDist[i]
+    scenario <- method_map$scenario[i]
+    nr_a <- nrow(A)
+    nr_b <- if (is.null(B)) NA_integer_ else nrow(B)
+    dimensions <- c(nr_a, if (is.null(B)) nr_a else nr_b)
+    competitors <- switch(
+      scenario,
+      cross_distance = c("parallelDist", "proxy", "rdist"),
+      cross_similarity = "proxy",
+      mixed_gower_cross = "proxy",
+      mixed_gower_within = "cluster"
     )
-  }
-  
-  for (nb in b_rows) {
-    B_num <- matrix(rnorm(nb * n_features), nb, n_features)
-    B_bin <- matrix(rbinom(nb * n_features, 1, 0.5), nb, n_features) * 1.0
-    
-    for (i in which(method_map$fastDist %in% methods)) {
-      metric <- method_map$fastDist[i]
-      A <- if (method_map$binary[i]) A_bin else A_num
-      B <- if (method_map$binary[i]) B_bin else B_num
-      
-      ref <- cross_distance("fastDist", A, B, metric, p, threads)
-      stopifnot(identical(dim(ref), c(nrow(A), nrow(B))), all(is.finite(ref)))
-      differences <- c(fastDist = 0)
-      
-      for (pkg in setdiff(packages, "fastDist")) {
-        method <- method_map[[pkg]][i]
-        if (is.na(method) || !available[[pkg]]) {
-          reason <- if (is.na(method)) {
-            "No corresponding method in the method map"
-          } else {
-            "Package not installed"
-          }
-          exclude(pkg, metric, nb, reason)
-          next
-        }
-        
-        out <- tryCatch(
-          cross_distance(pkg, A, B, method, p, threads),
-          error = identity
-        )
-        if (inherits(out, "error")) {
-          exclude(pkg, metric, nb, conditionMessage(out))
-        } else if (!identical(dim(out), dim(ref))) {
-          exclude(pkg, metric, nb, "Dimensions differ from the reference")
+    exclude <- function(pkg, reason, difference = NA_real_) {
+      exclusions[nrow(exclusions) + 1L, ] <<- list(
+        pkg, metric, scenario, nr_a, nr_b, difference, reason
+      )
+    }
+
+    ref <- compute_case("fastDist", A, B, metric, p, threads, scenario)
+    stopifnot(identical(dim(ref), dimensions),
+              any(is.finite(ref)), all(is.finite(ref) | is.na(ref)))
+    differences <- c(fastDist = 0)
+
+    for (pkg in competitors) {
+      method <- method_map[[pkg]][i]
+      if (is.na(method) || !available[[pkg]]) {
+        reason <- if (is.na(method)) {
+          "No corresponding method in the method map"
         } else {
-          difference <- max(abs(out - ref))
-          if (is.finite(difference) && difference <= tol) {
-            differences[pkg] <- difference
+          "Package not installed"
+        }
+        exclude(pkg, reason)
+        next
+      }
+
+      out <- tryCatch(compute_case(pkg, A, B, method, p, threads, scenario),
+                      error = identity)
+      if (inherits(out, "error")) {
+        exclude(pkg, conditionMessage(out))
+      } else if (!identical(dim(out), dim(ref))) {
+        exclude(pkg, "Dimensions differ from the reference")
+      } else if ((anyNA(out) || anyNA(ref)) && any(is.na(out) != is.na(ref))) {
+        exclude(pkg, "Missing values differ from the reference")
+      } else {
+        difference <- max(abs(out - ref), na.rm = TRUE)
+        if (is.finite(difference) && difference <= tol) {
+          differences[pkg] <- difference
+        } else {
+          exclude(pkg, "Difference is non-finite or exceeds the tolerance", difference)
+        }
+      }
+      rm(out)
+    }
+
+    rm(ref)
+    invisible(gc())
+
+    for (pkg in names(differences)) {
+      n_threads <- if (pkg %in% c("fastDist", "parallelDist")) threads else 1L
+      detail <- measure_case(pkg, A, B, method_map[[pkg]][i], p, times, n_threads,
+                             scenario)
+      id <- data.frame(
+        package = pkg,
+        method = metric,
+        scenario = scenario,
+        a_rows = nr_a,
+        b_rows = nr_b,
+        n_features = ncol(A),
+        threads = n_threads,
+        max_abs_diff = unname(differences[pkg])
+      )
+      repetitions <<- rbind(repetitions, cbind(id, detail))
+      cores <- detail$effective_cores[is.finite(detail$effective_cores)]
+      summary <<- rbind(summary, cbind(
+        id,
+        mean_seconds = mean(detail$seconds),
+        effective_cores = if (length(cores)) mean(cores) else NA_real_,
+        peak_rss_mib = max(detail$peak_rss_mib),
+        additional_rss_mib = max(detail$additional_rss_mib)
+      ))
+    }
+    size <- if (is.null(B)) sprintf("%d rows within A", nr_a)
+            else sprintf("%d x %d row pairs", nr_a, nr_b)
+    message(sprintf("Completed: %s (%s)", metric, size))
+  }
+
+  set.seed(123)
+  if (length(matrix_cases)) {
+    A_num <- matrix(rnorm(a_rows * n_features), a_rows, n_features)
+    A_bin <- matrix(rbinom(a_rows * n_features, 1, 0.5), a_rows, n_features) * 1.0
+    for (nb in b_rows) {
+      B_num <- matrix(rnorm(nb * n_features), nb, n_features)
+      B_bin <- matrix(rbinom(nb * n_features, 1, 0.5), nb, n_features) * 1.0
+
+      for (i in matrix_cases) {
+        A <- if (method_map$binary[i]) A_bin else A_num
+        B <- if (method_map$binary[i]) B_bin else B_num
+        if (method_map$scenario[i] == "cross_similarity") {
+          if (method_map$binary[i]) {
+            # Give every row at least one set member.
+            A[rowSums(A) == 0, 1L] <- 1
+            B[rowSums(B) == 0, 1L] <- 1
           } else {
-            exclude(
-              pkg, metric, nb,
-              "Difference is non-finite or exceeds the tolerance",
-              difference
-            )
+            # Include an opposite pair to exercise signed similarities.
+            B[1L, ] <- -A[1L, ]
           }
         }
-        rm(out)
+        benchmark_case(A, B, i)
       }
-      
-      rm(ref)
-      invisible(gc())
-      
-      for (pkg in names(differences)) {
-        n_threads <- if (pkg %in% c("fastDist", "parallelDist")) threads else 1L
-        detail <- measure_case(
-          pkg, A, B, method_map[[pkg]][i], p, times, n_threads
-        )
-        
-        id <- data.frame(
-          package = pkg,
-          method = metric,
-          a_rows = a_rows,
-          b_rows = nb,
-          n_features = n_features,
-          threads = n_threads,
-          max_abs_diff = unname(differences[pkg])
-        )
-        
-        repetitions <- rbind(repetitions, cbind(id, detail))
-        cores <- detail$effective_cores[is.finite(detail$effective_cores)]
-        summary <- rbind(summary, cbind(
-          id,
-          mean_seconds = mean(detail$seconds),
-          effective_cores = if (length(cores)) mean(cores) else NA_real_,
-          peak_rss_mib = max(detail$peak_rss_mib),
-          additional_rss_mib = max(detail$additional_rss_mib)
-        ))
-      }
-      
-      message(sprintf("Completed: %s with %d rows in B", metric, nb))
     }
   }
-  
-  baseline <- summary[
-    summary$package == "fastDist", c("method", "b_rows", "mean_seconds")
-  ]
-  names(baseline)[3] <- "fastdist_seconds"
-  summary <- merge(summary, baseline, by = c("method", "b_rows"), sort = FALSE)
+
+  # Give mixed Gower its own sizes and RNG stream for reproducible comparisons.
+  if (length(mixed_cases)) {
+    set.seed(123)
+    for (n in mixed_rows) {
+      A <- mixed_gower_data(n)
+      B <- mixed_gower_data(n)
+      for (i in mixed_cases) {
+        target <- if (method_map$scenario[i] == "mixed_gower_within") NULL else B
+        benchmark_case(A, target, i)
+      }
+    }
+  }
+
+  keys <- c("scenario", "method", "a_rows", "b_rows", "n_features")
+  baseline <- summary[summary$package == "fastDist", c(keys, "mean_seconds")]
+  names(baseline)[length(keys) + 1L] <- "fastdist_seconds"
+  summary <- merge(summary, baseline, by = keys, sort = FALSE)
   summary$speedup_vs_fastdist <- summary$mean_seconds / summary$fastdist_seconds
   
   dir.create(output_dir, recursive = TRUE, showWarnings = FALSE)
@@ -354,8 +450,21 @@ run_benchmark <- function(a_rows = 5000L,
   writeLines(session, file.path(output_dir, "session.txt"))
   writeLines(c(
     "fastDist benchmark report", "",
-    sprintf("- A: %d rows. B: %s rows. Columns: %d.",
-            a_rows, paste(b_rows, collapse = ", "), n_features),
+    if (length(matrix_cases)) sprintf(
+      "- Matrix inputs: A has %d rows, B has %s rows, and both have %d columns.",
+      a_rows, paste(b_rows, collapse = ", "), n_features
+    ),
+    if (length(mixed_cases)) c(
+      sprintf("- Mixed Gower: %s rows per table and five columns.",
+              paste(mixed_rows, collapse = ", ")),
+      "- Mixed data include numeric and nominal missing values, ordered factors,",
+      "  asymmetric logicals, and symmetric 0/1 indicators.",
+      "- Within-table comparisons report b_rows as NA because they use only A."
+    ),
+    if (any(method_map$scenario[selected] == "cross_similarity")) c(
+      "- Cosine and Pearson cases include oppositely signed rows.",
+      "- Jaccard similarity uses nonempty sets."
+    ),
     sprintf("- Seed: 123. Minkowski p = %g. Repetitions: %d. Tolerance: %g.",
             p, times, tol),
     sprintf("- Cases measured: %d. Cases excluded: %d.",
@@ -384,14 +493,16 @@ run_benchmark <- function(a_rows = 5000L,
   ), file.path(output_dir, "report.txt"))
   
   if (requireNamespace("ggplot2", quietly = TRUE)) {
+    plot_data <- transform(summary, plot_rows = ifelse(is.na(b_rows), a_rows, b_rows))
     plot <- ggplot2::ggplot(
-      summary,
-      ggplot2::aes(b_rows, mean_seconds, color = package)
+      plot_data,
+      ggplot2::aes(plot_rows, mean_seconds, color = package)
     ) +
       ggplot2::geom_point() +
       ggplot2::geom_line() +
       ggplot2::facet_wrap(~ method, scales = "free_y") +
-      ggplot2::labs(x = "Rows in B", y = "Mean time (s)", color = "Package")
+      ggplot2::labs(x = "Rows in B (A for within-table cases)",
+                    y = "Mean time (s)", color = "Package")
     
     ggplot2::ggsave(
       filename = file.path(output_dir, "timings.png"),
@@ -417,7 +528,10 @@ if (sys.nframe() == 0L) {
       b_rows = c(10L, 25L),
       n_features = 5L,
       times = 2L,
-      methods = c("euclidean", "hamming"),
+      methods = c("euclidean", "hamming", "cosine_similarity",
+                  "correlation_similarity", "jaccard_similarity",
+                  "gower_mixed_cross", "gower_mixed_within"),
+      mixed_rows = c(10L, 25L),
       output_dir = "benchmark-results-quick"
     )
   } else {
