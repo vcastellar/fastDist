@@ -4,8 +4,8 @@
 #' all pairs of rows in `A` when `B` is omitted.
 #'
 #' @param A A numeric or logical matrix with observations in rows and
-#'   features in columns, or an object that [base::as.matrix()] converts to such
-#'   a matrix.
+#'   features in columns, or an object that [base::as.matrix()] converts to
+#'   such a matrix. Gower also accepts a data frame with mixed column types.
 #' @param B A second input in the same format as `A`. Supply the same features
 #'   in the same column order as in `A`. With `B = NULL` (the default),
 #'   distances are computed within `A`. Mahalanobis always uses only `A`.
@@ -15,12 +15,21 @@
 #'   scalar \eqn{p \ge 1} for the standard metric. If `NULL`, the value in
 #'   [fdistregistry] is used (initially `2`). The built-in methods other than
 #'   Minkowski ignore `p`.
+#' @param type For Gower with data frames, an optional list with elements
+#'   `symm` and/or `asymm`. Each element identifies binary columns by name
+#'   or position. These columns must contain values coded as `0` and `1`
+#'   or as logicals, with missing values allowed.
+#' @param weights For Gower with data frames, a nonnegative finite weight per
+#'   column, in column order. Supply one value to use it for all columns.
+#'   At least one weight must be positive. The default gives all columns
+#'   equal weight.
 #'
 #' @section Input requirements:
-#' Supply complete, finite data with at least one feature. Handle missing
-#' values (`NA` or `NaN`) and infinities before calling `fdist()`. The
-#' matrices are compared by column position. Encode categorical values
-#' consistently as numeric codes for Hamming distance.
+#' Supply finite data with at least one feature. Gower with data frames
+#' handles missing values pairwise. For the other input or method combinations,
+#' handle missing values (`NA` or `NaN`) before calling `fdist()`. Matrices are
+#' compared by column position. Encode categorical values consistently as
+#' numeric codes for Hamming distance.
 #'
 #' @section Distance methods:
 #' Let \eqn{x_i = (x_{i1}, \ldots, x_{ik})} be row `i` from `A` and
@@ -161,21 +170,45 @@
 #'   }
 #'
 #'   \item{`"gower"`}{
-#'   Gower distance for numeric features on different scales. It averages
-#'   absolute numeric differences after scaling each feature by its range.
+#'   Gower distance. For matrices, it averages absolute numeric differences
+#'   after scaling each feature by its range.
 #'   \deqn{d(x_i, y_j) = \frac{1}{k}\sum_{c=1}^{k}\frac{|x_{ic}-y_{jc}|}{R_c},}
 #'   where \eqn{R_c} is the range (max - min) of feature \eqn{c} in `A`.
 #'   A zero range is replaced by `1`. Values in `B` outside the ranges of
 #'   `A` can yield distances greater than `1`. Swapping `A` and `B` can
-#'   change the ranges and the resulting distances.
+#'   change the ranges and the resulting distances. See **Gower for mixed
+#'   data** for data frames.
 #'   }
 #' }
+#'
+#' @section Gower for mixed data:
+#' Supply one data frame for within-table distances or two data frames with
+#' the same unique column names in the same order for cross distances.
+#' Corresponding columns must have compatible types. The distance is the
+#' weighted mean of the following per-column dissimilarities:
+#'
+#' - Numeric columns contribute the absolute difference divided by the
+#'   observed range across both inputs. Constant columns contribute zero.
+#' - Unordered factors and character columns contribute zero for matching
+#'   labels and one for different labels.
+#' - Ordered factors use their level codes and are scaled by the observed
+#'   range of those codes. When comparing two tables, both factors must have
+#'   the same levels in the same order.
+#' - Binary columns contribute zero for matching values and one for different
+#'   values. Asymmetric binary columns omit pairs where both values are zero.
+#'   Logical columns are asymmetric by default. Use `type = list(symm = ...)`
+#'   or `type = list(asymm = ...)` to specify which binary convention to use.
+#'
+#' A column with a missing value in either row is omitted for that pair.
+#' The result is `NA` for pairs with no comparable column of positive
+#' weight. Within-table comparisons have a zero diagonal.
 #'
 #' @return A numeric matrix of size `nrow(A) x nrow(B)`, where entry
 #'   `[i, j]` is the distance between row `i` of `A` and row `j` of `B`.
 #'   If `B` is omitted, or the method is Mahalanobis, the result is a
 #'   symmetric `nrow(A) x nrow(A)` matrix of distances within `A`. The
 #'   diagonal follows the selected method's conventions for self-distances.
+#'   Gower results from data frames use the input row names as dimnames.
 #'
 #' @examples
 #' set.seed(1)
@@ -199,6 +232,14 @@
 #' # mixed-scale numeric data: Gower distance
 #' fdist(A, method = "gower")
 #'
+#' # mixed types: numeric, nominal and symmetric binary columns
+#' survey <- data.frame(
+#'   age = c(25, 40, 35),
+#'   group = factor(c("red", "blue", "red")),
+#'   active = c(FALSE, FALSE, TRUE)
+#' )
+#' fdist(survey, method = "gower", type = list(symm = "active"))
+#'
 #' # non-negative weights: Jensen-Shannon normalizes the rows
 #' counts <- rbind(c(3, 1, 0), c(0, 1, 3))
 #' fdist(counts, method = "jensen_shannon")
@@ -212,11 +253,18 @@
 #' # all available methods
 #' fdistregistry$get_entry_names()
 #'
-#' @seealso [fdistregistry] for the registry of available distance backends.
+#' @seealso [fsimil()] for similarities, and [fdistregistry] for the
+#'   registry of available distance backends.
 #' @export
-fdist <- function(A, B = NULL, method, p = NULL) {
+fdist <- function(A, B = NULL, method, p = NULL, type = list(), weights = NULL) {
   if (!method %in% fdistregistry$get_entry_names()) {
     stop(paste(method, "not found in fdistregistry"))
+  }
+  if (method == "gower" && is.data.frame(A) && (is.null(B) || is.data.frame(B))) {
+    return(gower_data_frame(A, B, type, weights))
+  }
+  if (!identical(type, list()) || !is.null(weights)) {
+    stop("type and weights are only supported for Gower distance between data frames.")
   }
   A <- as.matrix(A)
   entry <- fdistregistry$get_entry(method)

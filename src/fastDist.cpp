@@ -1101,3 +1101,43 @@ NumericMatrix gower(NumericMatrix Ar, NumericMatrix Br) {
 
   return wrap(res);
 }
+
+// Mixed Gower distance on columns encoded by gower_data_frame().
+// [[Rcpp::export(.gower_mixed)]]
+NumericMatrix gower_mixed(NumericMatrix A, NumericMatrix B,
+                          LogicalVector nominal, LogicalVector asymmetric,
+                          NumericVector weights) {
+  const int m = A.nrow(), n = B.nrow(), k = A.ncol();
+  const bool symmetric = same_input(A, B);
+  NumericMatrix result(m, n);
+  const double* a = A.begin();
+  const double* b = B.begin();
+  const int* is_nominal = nominal.begin();
+  const int* is_asymmetric = asymmetric.begin();
+  const double* weight = weights.begin();
+  double* out = result.begin();
+
+#pragma omp parallel for schedule(static) if(static_cast<double>(m) * n > 10000)
+  for (int i = 0; i < m; ++i) {
+    for (int j = symmetric ? i + 1 : 0; j < n; ++j) {
+      long double total = 0.0, comparable_weight = 0.0;
+      for (int col = 0; col < k; ++col) {
+        const double x = a[static_cast<R_xlen_t>(col) * m + i];
+        const double y = b[static_cast<R_xlen_t>(col) * n + j];
+        if (std::isnan(x) || std::isnan(y) ||
+            (is_asymmetric[col] && x == 0 && y == 0)) {
+          continue;
+        }
+        const double difference = is_nominal[col] ? (x != y) : std::abs(x - y);
+        total += static_cast<long double>(weight[col]) * difference;
+        comparable_weight += weight[col];
+      }
+      const double distance = comparable_weight > 0
+        ? static_cast<double>(total / comparable_weight) : NA_REAL;
+      out[static_cast<R_xlen_t>(j) * m + i] = distance;
+      if (symmetric) out[static_cast<R_xlen_t>(i) * m + j] = distance;
+    }
+  }
+
+  return result;
+}

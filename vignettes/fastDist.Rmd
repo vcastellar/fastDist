@@ -20,7 +20,7 @@ knitr::opts_chunk$set(
 ## Overview
 
 `fastDist` computes pairwise distances between the rows of two matrices `A`
-and `B`. The single entry point is `fdist()`, which dispatches to C++
+and `B`. `fdist()` dispatches to C++
 backends implemented with
 [RcppArmadillo](https://cran.r-project.org/package=RcppArmadillo) and
 parallelised with OpenMP where available.
@@ -147,11 +147,17 @@ returns one minus the ratio of the intersection to the union:
 fdist(X, method = "jaccard")
 ```
 
-### Mixed-scale data: Gower
+For similarities, use `fsimil()` with `"cosine"`, `"correlation"`, or
+`"jaccard"`. Larger values indicate greater similarity.
 
-`gower` rescales every feature by its range (computed from `A`) before
-averaging the absolute differences, so features measured on very different
-scales contribute equally:
+```{r}
+fsimil(X, method = "jaccard")
+```
+
+### Mixed-scale and mixed-type data: Gower
+
+For numeric matrices, `gower` uses each feature's range in `A` to scale the
+absolute differences before averaging them:
 
 ```{r}
 mixed <- cbind(
@@ -160,6 +166,21 @@ mixed <- cbind(
   score  = c(0.3, 0.9, 0.5, 0.7)
 )
 fdist(mixed, method = "gower")
+```
+
+For data frames, Gower uses the column types. Numeric and ordered columns
+are range-scaled, nominal columns are compared by label, and binary columns
+can be symmetric or asymmetric. Logical columns are asymmetric by default.
+Missing values are skipped for each pair of rows. When comparing two data
+frames, the ranges are computed across both inputs.
+
+```{r}
+survey <- data.frame(
+  age = c(25, 47, 31, 60),
+  group = factor(c("red", "red", "blue", "blue")),
+  active = c(FALSE, TRUE, FALSE, TRUE)
+)
+fdist(survey, method = "gower", type = list(symm = "active"))
 ```
 
 ### Geographic data: Haversine

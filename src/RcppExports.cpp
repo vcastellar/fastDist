@@ -239,6 +239,21 @@ BEGIN_RCPP
     return rcpp_result_gen;
 END_RCPP
 }
+// gower_mixed
+NumericMatrix gower_mixed(NumericMatrix A, NumericMatrix B, LogicalVector nominal, LogicalVector asymmetric, NumericVector weights);
+RcppExport SEXP _fastDist_gower_mixed(SEXP ASEXP, SEXP BSEXP, SEXP nominalSEXP, SEXP asymmetricSEXP, SEXP weightsSEXP) {
+BEGIN_RCPP
+    Rcpp::RObject rcpp_result_gen;
+    Rcpp::RNGScope rcpp_rngScope_gen;
+    Rcpp::traits::input_parameter< NumericMatrix >::type A(ASEXP);
+    Rcpp::traits::input_parameter< NumericMatrix >::type B(BSEXP);
+    Rcpp::traits::input_parameter< LogicalVector >::type nominal(nominalSEXP);
+    Rcpp::traits::input_parameter< LogicalVector >::type asymmetric(asymmetricSEXP);
+    Rcpp::traits::input_parameter< NumericVector >::type weights(weightsSEXP);
+    rcpp_result_gen = Rcpp::wrap(gower_mixed(A, B, nominal, asymmetric, weights));
+    return rcpp_result_gen;
+END_RCPP
+}
 
 static const R_CallMethodDef CallEntries[] = {
     {"_fastDist_euclidean", (DL_FUNC) &_fastDist_euclidean, 2},
@@ -260,6 +275,7 @@ static const R_CallMethodDef CallEntries[] = {
     {"_fastDist_hamming", (DL_FUNC) &_fastDist_hamming, 2},
     {"_fastDist_jaccard", (DL_FUNC) &_fastDist_jaccard, 2},
     {"_fastDist_gower", (DL_FUNC) &_fastDist_gower, 2},
+    {"_fastDist_gower_mixed", (DL_FUNC) &_fastDist_gower_mixed, 5},
     {NULL, NULL, 0}
 };
 

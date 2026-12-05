@@ -1,4 +1,5 @@
 useDynLib(fastDist, .registration = TRUE)
 export(fdist)
 export(fdistregistry)
+export(fsimil)
 importFrom(Rcpp, evalCpp)

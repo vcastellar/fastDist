@@ -2,7 +2,7 @@
 
 Fast computation of pairwise distances between the rows of two matrices.
 
-`fastDist` provides a single entry point, `fdist()`, that dispatches to C++
+`fdist()` dispatches to C++
 backends built on [RcppArmadillo](https://cran.r-project.org/package=RcppArmadillo)
 and parallelised with OpenMP where available. Unlike `stats::dist()` and
 packages built around it, `fdist()` computes **cross distances** directly:
@@ -55,12 +55,36 @@ fdistregistry$get_entry_names()
 | `jensen_shannon`          | probability distributions           |
 | `hamming`                 | binary / categorical codes          |
 | `jaccard`                 | binary / sets                       |
-| `gower`                   | mixed-scale numeric                 |
+| `gower`                   | mixed-scale numeric or mixed types  |
 | `haversine`               | geographic (lat, lon) in degrees    |
 | `mahalanobis`             | numeric, covariance-aware           |
 
 See `?fdist` for the exact definition of each metric, and the vignette
 (`vignette("fastDist")`) for a guided tour.
+
+### Similarities and mixed data
+
+`fsimil()` computes cosine, Pearson correlation, or Jaccard similarity
+between rows of one or two matrices. Larger values indicate greater similarity.
+
+```r
+fsimil(A, B, method = "cosine")
+```
+
+For Gower distance, supply data frames to preserve numeric, categorical,
+ordinal and binary columns. Logical columns are asymmetric by default,
+so two `FALSE` values are skipped for that pair. Use `type` to specify
+symmetric binary columns. When comparing two data frames, numeric and ordinal
+ranges are estimated from both tables.
+
+```r
+survey <- data.frame(
+  age = c(25, 40, 35),
+  group = factor(c("red", "blue", "red")),
+  active = c(FALSE, FALSE, TRUE)
+)
+fdist(survey, method = "gower", type = list(symm = "active"))
+```
 
 ## Benchmarks
 

@@ -4,12 +4,12 @@
 \alias{fdist}
 \title{Pairwise Distances Between Rows}
 \usage{
-fdist(A, B = NULL, method, p = NULL)
+fdist(A, B = NULL, method, p = NULL, type = list(), weights = NULL)
 }
 \arguments{
 \item{A}{A numeric or logical matrix with observations in rows and
-features in columns, or an object that \code{\link[base:as.matrix]{base::as.matrix()}} converts to such
-a matrix.}
+features in columns, or an object that \code{\link[base:as.matrix]{base::as.matrix()}} converts to
+such a matrix. Gower also accepts a data frame with mixed column types.}
 
 \item{B}{A second input in the same format as \code{A}. Supply the same features
 in the same column order as in \code{A}. With \code{B = NULL} (the default),
@@ -22,6 +22,16 @@ call \code{fdistregistry$get_entry_names()} to list the registered methods.}
 scalar \eqn{p \ge 1} for the standard metric. If \code{NULL}, the value in
 \link{fdistregistry} is used (initially \code{2}). The built-in methods other than
 Minkowski ignore \code{p}.}
+
+\item{type}{For Gower with data frames, an optional list with elements
+\code{symm} and/or \code{asymm}. Each element identifies binary columns by name
+or position. These columns must contain values coded as \code{0} and \code{1}
+or as logicals, with missing values allowed.}
+
+\item{weights}{For Gower with data frames, a nonnegative finite weight per
+column, in column order. Supply one value to use it for all columns.
+At least one weight must be positive. The default gives all columns
+equal weight.}
 }
 \value{
 A numeric matrix of size \verb{nrow(A) x nrow(B)}, where entry
@@ -29,6 +39,7 @@ A numeric matrix of size \verb{nrow(A) x nrow(B)}, where entry
 If \code{B} is omitted, or the method is Mahalanobis, the result is a
 symmetric \verb{nrow(A) x nrow(A)} matrix of distances within \code{A}. The
 diagonal follows the selected method's conventions for self-distances.
+Gower results from data frames use the input row names as dimnames.
 }
 \description{
 Computes distances between every row of \code{A} and every row of \code{B}, or between
@@ -36,10 +47,11 @@ all pairs of rows in \code{A} when \code{B} is omitted.
 }
 \section{Input requirements}{
 
-Supply complete, finite data with at least one feature. Handle missing
-values (\code{NA} or \code{NaN}) and infinities before calling \code{fdist()}. The
-matrices are compared by column position. Encode categorical values
-consistently as numeric codes for Hamming distance.
+Supply finite data with at least one feature. Gower with data frames
+handles missing values pairwise. For the other input or method combinations,
+handle missing values (\code{NA} or \code{NaN}) before calling \code{fdist()}. Matrices are
+compared by column position. Encode categorical values consistently as
+numeric codes for Hamming distance.
 }
 
 \section{Distance methods}{
@@ -182,15 +194,41 @@ nonzero values. Two all-zero rows have distance \code{0}.
 }
 
 \item{\code{"gower"}}{
-Gower distance for numeric features on different scales. It averages
-absolute numeric differences after scaling each feature by its range.
+Gower distance. For matrices, it averages absolute numeric differences
+after scaling each feature by its range.
 \deqn{d(x_i, y_j) = \frac{1}{k}\sum_{c=1}^{k}\frac{|x_{ic}-y_{jc}|}{R_c},}
 where \eqn{R_c} is the range (max - min) of feature \eqn{c} in \code{A}.
 A zero range is replaced by \code{1}. Values in \code{B} outside the ranges of
 \code{A} can yield distances greater than \code{1}. Swapping \code{A} and \code{B} can
-change the ranges and the resulting distances.
+change the ranges and the resulting distances. See \strong{Gower for mixed
+data} for data frames.
 }
 }
+}
+
+\section{Gower for mixed data}{
+
+Supply one data frame for within-table distances or two data frames with
+the same unique column names in the same order for cross distances.
+Corresponding columns must have compatible types. The distance is the
+weighted mean of the following per-column dissimilarities:
+\itemize{
+\item Numeric columns contribute the absolute difference divided by the
+observed range across both inputs. Constant columns contribute zero.
+\item Unordered factors and character columns contribute zero for matching
+labels and one for different labels.
+\item Ordered factors use their level codes and are scaled by the observed
+range of those codes. When comparing two tables, both factors must have
+the same levels in the same order.
+\item Binary columns contribute zero for matching values and one for different
+values. Asymmetric binary columns omit pairs where both values are zero.
+Logical columns are asymmetric by default. Use \code{type = list(symm = ...)}
+or \code{type = list(asymm = ...)} to specify which binary convention to use.
+}
+
+A column with a missing value in either row is omitted for that pair.
+The result is \code{NA} for pairs with no comparable column of positive
+weight. Within-table comparisons have a zero diagonal.
 }
 
 \examples{
@@ -215,6 +253,14 @@ fdist(X, method = "jaccard")
 # mixed-scale numeric data: Gower distance
 fdist(A, method = "gower")
 
+# mixed types: numeric, nominal and symmetric binary columns
+survey <- data.frame(
+  age = c(25, 40, 35),
+  group = factor(c("red", "blue", "red")),
+  active = c(FALSE, FALSE, TRUE)
+)
+fdist(survey, method = "gower", type = list(symm = "active"))
+
 # non-negative weights: Jensen-Shannon normalizes the rows
 counts <- rbind(c(3, 1, 0), c(0, 1, 3))
 fdist(counts, method = "jensen_shannon")
@@ -230,5 +276,6 @@ fdistregistry$get_entry_names()
 
 }
 \seealso{
-\link{fdistregistry} for the registry of available distance backends.
+\code{\link[=fsimil]{fsimil()}} for similarities, and \link{fdistregistry} for the
+registry of available distance backends.
 }

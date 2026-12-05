@@ -7,12 +7,14 @@ Authors@R:
     person("Vicente", "Castellar Sebastia", role = c("aut", "cre"),
            email = "vic.sebastia@gmail.com")
 Description: Fast computation of pairwise distances between the rows of two
-    matrices. A single entry point, fdist(), dispatches to C++ backends
+    matrices. The fdist() function dispatches to C++ backends
     (built on 'RcppArmadillo', parallelised with 'OpenMP' where available)
     for a wide range of distance metrics: Euclidean, Manhattan, Minkowski,
     correlation, cosine, Canberra, supremum, squared Euclidean, Bray-Curtis,
     Hellinger, chi-squared, Jensen-Shannon, Haversine, standardized
     Euclidean, Spearman, Mahalanobis, Hamming, Jaccard and Gower distances.
+    Gower also supports data frames with mixed variable types. The fsimil()
+    function computes cosine, Pearson correlation and Jaccard similarities.
 License: GPL-3
 URL: https://github.com/vcastellar/fastDist
 BugReports: https://github.com/vcastellar/fastDist/issues
@@ -22,6 +24,7 @@ Imports: Rcpp (>= 1.0.0),
 LinkingTo: Rcpp,
     RcppArmadillo
 Suggests: testthat,
+    cluster,
     knitr,
     rmarkdown,
     microbenchmark,

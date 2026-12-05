@@ -77,3 +77,7 @@
     .Call(`_fastDist_gower`, Ar, Br)
 }
 
+.gower_mixed <- function(A, B, nominal, asymmetric, weights) {
+    .Call(`_fastDist_gower_mixed`, A, B, nominal, asymmetric, weights)
+}
+
