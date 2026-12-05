@@ -64,64 +64,48 @@ See `?fdist` for the exact definition of each metric, and the vignette
 
 ## Benchmarks
 
-Two reproducible benchmark scripts live in the `benchmark/` directory of the
-repository (they are not shipped with the installed package):
+In this run, fastDist had the lowest mean time in all 18 cases where at least
+one other package matched its results. The benchmark used 5,000 rows in A and
+1,000, 5,000, or 10,000 rows in B, with 100 columns and five timed repetitions
+per combination. The run used R 4.5.3 on Debian 13, with four threads configured
+for fastDist and parallelDist and one BLAS thread.
 
-* `benchmark/benchmark_comparison.R` — compares `fdist()` against
-  [`parallelDist`](https://cran.r-project.org/package=parallelDist),
-  [`proxy`](https://cran.r-project.org/package=proxy) and
-  [`rdist`](https://cran.r-project.org/package=rdist) for every metric the
-  packages share (Euclidean, Manhattan, Minkowski, Canberra, supremum,
-  Hamming, Jaccard). Results are validated against `fastDist` before timing,
-  and a speed-up summary is printed at the end:
+**Mean time in seconds with 10,000 rows in B**
 
-  ```r
-  source("benchmark/benchmark_comparison.R")
-  results <- run_benchmark(a_rows = 1000,
-                           b_rows = c(1000, 5000, 10000),
-                           n_features = 1000)
-  speedup_table(results)
-  plot_benchmark(results)   # requires ggplot2
-  ```
+| Method | fastDist | parallelDist | proxy | rdist |
+|---|---:|---:|---:|---:|
+| Euclidean | 2.07 | 9.81 | 25.86 | 4.56 |
+| Manhattan | 2.01 | 9.62 | 26.83 | 4.75 |
+| Minkowski | 2.66 | 12.46 | 32.72 | 4.80 |
+| Canberra | 3.35 | — | — | 14.88 |
+| Supremum | 1.94 | 10.60 | 24.25 | 4.18 |
+| Hamming | 7.84 | — | — | — |
+| Jaccard | 2.24 | 12.92 | 65.63 | 42.21 |
 
-* `benchmark/benchmark_parallelDist.R` — the original head-to-head
-  comparison with `parallelDist` only.
+A dash marks an excluded comparison. Hamming had no comparable result from
+another package at any tested size. For Euclidean distance with 10,000 rows in
+B, peak resident memory was about 844 MiB for fastDist, 3,909 MiB for
+parallelDist, 470 MiB for proxy, and 844 MiB for rdist. The parallelDist timings
+include stacking A and B, computing the square distance matrix, and extracting
+the cross-distance block.
 
-As a reference, mean time in seconds to compute the cross distances between
-`A` (`1000 x 1000`) and `B` (growing number of rows), measured with
-`microbenchmark` on an Intel i5 10400. `parallelDist` computes square
-matrices only, so its timings include the `rbind()` + slicing step needed to
-obtain cross distances:
+![Mean benchmark times across three input sizes, grouped by distance method](benchmark/results/timings.png)
 
-| expr          | method     | mean       | b_rows | a_rows | n_features |
-|---------------|------------|------------|--------|--------|------------|
-| fastDist      | euclidean  | 3.076106   | 1000   | 1000   | 1000       |
-| parallelDist  | euclidean  | 5.131321   | 1000   | 1000   | 1000       |
-| fastDist      | euclidean  | 17.333642  | 5000   | 1000   | 1000       |
-| parallelDist  | euclidean  | 25.182693  | 5000   | 1000   | 1000       |
-| fastDist      | euclidean  | 31.664112  | 10000  | 1000   | 1000       |
-| parallelDist  | euclidean  | 51.903371  | 10000  | 1000   | 1000       |
-| fastDist      | euclidean  | 79.663852  | 20000  | 1000   | 1000       |
-| parallelDist  | euclidean  | 99.474717  | 20000  | 1000   | 1000       |
-| fastDist      | manhattan  | 2.297173   | 1000   | 1000   | 1000       |
-| parallelDist  | manhattan  | 4.679487   | 1000   | 1000   | 1000       |
-| fastDist      | manhattan  | 17.064038  | 5000   | 1000   | 1000       |
-| parallelDist  | manhattan  | 24.077118  | 5000   | 1000   | 1000       |
-| fastDist      | manhattan  | 38.464093  | 10000  | 1000   | 1000       |
-| parallelDist  | manhattan  | 54.814400  | 10000  | 1000   | 1000       |
-| fastDist      | manhattan  | 89.921664  | 20000  | 1000   | 1000       |
-| parallelDist  | manhattan  | 106.925199 | 20000  | 1000   | 1000       |
-| fastDist      | minkowski  | 4.309440   | 1000   | 1000   | 1000       |
-| parallelDist  | minkowski  | 9.192963   | 1000   | 1000   | 1000       |
-| fastDist      | minkowski  | 37.301864  | 5000   | 1000   | 1000       |
-| parallelDist  | minkowski  | 45.693993  | 5000   | 1000   | 1000       |
-| fastDist      | minkowski  | 64.177987  | 10000  | 1000   | 1000       |
-| parallelDist  | minkowski  | 94.068592  | 10000  | 1000   | 1000       |
-| fastDist      | minkowski  | 139.660941 | 20000  | 1000   | 1000       |
-| parallelDist  | minkowski  | 185.130829 | 20000  | 1000   | 1000       |
+The run measured 69 combinations across 345 repetitions. See the
+[full report](benchmark/results/report.txt), [summary CSV](benchmark/results/summary.csv),
+[per-repetition CPU and RAM data](benchmark/results/repetitions.csv),
+[15 exclusions and their reasons](benchmark/results/exclusions.csv), and
+[R session details](benchmark/results/session.txt).
 
-Timings depend on hardware, BLAS library and number of OpenMP threads; run
-the scripts on your machine for meaningful numbers.
+To reproduce the run from the repository root:
+
+```sh
+Rscript benchmark/benchmark_comparison.R
+```
+
+The script saves its output in `benchmark-results/`. Use `--quick` for a small
+check and install `ggplot2` to generate the PNG. The original two-package
+comparison is available in [benchmark_parallelDist.R](benchmark/benchmark_parallelDist.R).
 
 ## License
 
