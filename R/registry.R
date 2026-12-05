@@ -1,9 +1,8 @@
 #' Registry of Distance Backends
 #'
 #' A registry object (created with the \pkg{registry} package) holding the
-#' distance backends
-#' available to [fdist()]. Each entry stores the `method` name (the lookup
-#' key), the C++ backend function `fun`, an optional numeric parameter `p`
+#' distance backends available to [fdist()]. Each entry stores the `method`
+#' name (the lookup key), the C++ backend function `fun`, a numeric parameter `p`
 #' (only used by the Minkowski distance, where it defaults to `2`) and a
 #' short human-readable `description`.
 #'
@@ -11,8 +10,9 @@
 #'
 #' - `fdistregistry$get_entry_names()` returns the method names accepted by
 #'   the `method` argument of [fdist()].
-#' - `fdistregistry$get_entry("euclidean")` returns the full entry of a
-#'   given method.
+#' - `fdistregistry$get_entry("euclidean")` returns the full entry for
+#'   Euclidean distance. See [fdist()] for the formulas and input requirements
+#'   of the built-in methods.
 #'
 #' @format A `registry` object with fields `method`, `fun`, `p` and
 #'   `description`.

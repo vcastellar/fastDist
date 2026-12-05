@@ -1,29 +1,31 @@
-#' Fast Pairwise Distance Computation Between Observations
+#' Pairwise Distances Between Rows
 #'
-#' Computes pairwise distances between rows of `A` and `B` using distance
-#' backends registered in `fdistregistry`.
+#' Computes distances between every row of `A` and every row of `B`, or between
+#' all pairs of rows in `A` when `B` is omitted.
 #'
-#' @param A A matrix (or object coercible to a matrix) containing source
-#'   observations in rows.
-#' @param B A matrix (or object coercible to a matrix) containing target
-#'   observations in rows. If `NULL`, `A` is used (except for
-#'   `method = "mahalanobis"`, which always uses only `A`).
-#' @param method Character scalar with the distance method to use. Supported
-#'   values are `"euclidean"`, `"manhattan"`, `"minkowski"`, `"correlation"`,
-#'   `"cosine"`, `"canberra"`, `"supremum"`, `"squared_euclidean"`,
-#'   `"bray_curtis"`, `"hellinger"`, `"chi_squared"`, `"jensen_shannon"`,
-#'   `"haversine"`, `"standardized_euclidean"`, `"spearman"`, `"mahalanobis"`,
-#'   `"hamming"`, `"jaccard"`, and `"gower"`.
-#' @param p Numeric scalar used only when `method = "minkowski"`. It is the
-#'   exponent of the Minkowski metric (\eqn{p \ge 1} in the standard metric
-#'   definition). If `NULL` (the default), the value stored in
-#'   [fdistregistry] is used (`p = 2`).
+#' @param A A numeric or logical matrix with observations in rows and
+#'   features in columns, or an object that [base::as.matrix()] converts to such
+#'   a matrix.
+#' @param B A second input in the same format as `A`. Supply the same features
+#'   in the same column order as in `A`. With `B = NULL` (the default),
+#'   distances are computed within `A`. Mahalanobis always uses only `A`.
+#' @param method A single, exact method name. See **Distance methods** below or
+#'   call `fdistregistry$get_entry_names()` to list the registered methods.
+#' @param p The order of the Minkowski distance. Supply a finite numeric
+#'   scalar \eqn{p \ge 1} for the standard metric. If `NULL`, the value in
+#'   [fdistregistry] is used (initially `2`). The built-in methods other than
+#'   Minkowski ignore `p`.
 #'
-#' @details
+#' @section Input requirements:
+#' Supply complete, finite data with at least one feature. Handle missing
+#' values (`NA` or `NaN`) and infinities before calling `fdist()`. The
+#' matrices are compared by column position. Encode categorical values
+#' consistently as numeric codes for Hamming distance.
+#'
+#' @section Distance methods:
 #' Let \eqn{x_i = (x_{i1}, \ldots, x_{ik})} be row `i` from `A` and
-#' \eqn{y_j = (y_{j1}, \ldots, y_{jk})} be row `j` from `B`.
-#'
-#' Available `method` values are:
+#' \eqn{y_j = (y_{j1}, \ldots, y_{jk})} be row `j` from `B` (from `A` if
+#' `B` is omitted).
 #'
 #' \describe{
 #'   \item{`"euclidean"`}{
@@ -47,12 +49,16 @@
 #'   centered row vectors.
 #'   \deqn{d(x_i, y_j) = 1 - \frac{\sum_{c=1}^{k}(x_{ic}-\bar{x}_i)(y_{jc}-\bar{y}_j)}
 #'   {\sqrt{\sum_{c=1}^{k}(x_{ic}-\bar{x}_i)^2}\sqrt{\sum_{c=1}^{k}(y_{jc}-\bar{y}_j)^2}}.}
+#'   If either row is constant, the distance is `1`, including a constant
+#'   row compared with itself.
 #'   }
 #'
 #'   \item{`"cosine"`}{
 #'   Cosine distance, defined as one minus cosine similarity.
 #'   \deqn{d(x_i, y_j) = 1 - \frac{\sum_{c=1}^{k}x_{ic}y_{jc}}
 #'   {\sqrt{\sum_{c=1}^{k}x_{ic}^2}\sqrt{\sum_{c=1}^{k}y_{jc}^2}}.}
+#'   If either row is all zero, the distance is `1`, including two all-zero
+#'   rows.
 #'   }
 #'
 #'   \item{`"canberra"`}{
@@ -73,20 +79,21 @@
 #'   }
 #'
 #'   \item{`"bray_curtis"`}{
-#'   Bray-Curtis dissimilarity, common for abundance/compositional data.
+#'   Bray-Curtis dissimilarity for non-negative data such as abundances.
 #'   \deqn{d(x_i, y_j) = \frac{\sum_{c=1}^{k}|x_{ic}-y_{jc}|}
 #'   {\sum_{c=1}^{k}|x_{ic}+y_{jc}|},}
 #'   where a zero denominator yields `0`.
 #'   }
 #'
 #'   \item{`"hellinger"`}{
-#'   Hellinger distance between non-negative vectors (e.g. distributions).
+#'   Hellinger distance between non-negative vectors. To compare probability
+#'   distributions, supply rows that already sum to one.
 #'   \deqn{d(x_i, y_j) = \frac{1}{\sqrt{2}}
 #'   \sqrt{\sum_{c=1}^{k}(\sqrt{x_{ic}}-\sqrt{y_{jc}})^2}.}
 #'   }
 #'
 #'   \item{`"chi_squared"`}{
-#'   Symmetric chi-squared distance for histograms / non-negative data.
+#'   Symmetric chi-squared distance for non-negative data such as histograms.
 #'   \deqn{d(x_i, y_j) = \frac{1}{2}\sum_{c=1}^{k}
 #'   \frac{(x_{ic}-y_{jc})^2}{x_{ic}+y_{jc}},}
 #'   where terms with zero denominator contribute `0`.
@@ -94,59 +101,81 @@
 #'
 #'   \item{`"jensen_shannon"`}{
 #'   Jensen-Shannon distance (square root of the Jensen-Shannon divergence,
-#'   natural logarithm). Each row is normalized to sum to one beforehand. With
-#'   \eqn{m = (x_i + y_j)/2},
+#'   natural logarithm) for non-negative data. Rows with a positive sum are
+#'   normalized to sum to one, and all-zero rows are kept as zero vectors.
+#'   With these normalized inputs and \eqn{m = (x_i + y_j)/2},
 #'   \deqn{d(x_i, y_j) = \sqrt{\tfrac{1}{2}\!\sum_c x_{ic}\log\frac{x_{ic}}{m_c}
 #'   + \tfrac{1}{2}\!\sum_c y_{jc}\log\frac{y_{jc}}{m_c}}.}
+#'   Terms with zero weight contribute `0`. Two all-zero rows have distance
+#'   `0`, and an all-zero row paired with a positive-sum row has distance
+#'   \eqn{\sqrt{\log(2)/2}}.
 #'   }
 #'
 #'   \item{`"haversine"`}{
 #'   Great-circle distance in kilometres between points given as
-#'   `(latitude, longitude)` in degrees (requires exactly two columns; Earth
-#'   radius 6371 km).
+#'   `(latitude, longitude)` in degrees. Supply exactly two columns in that
+#'   order. With latitudes \eqn{\phi_i, \phi_j} and coordinate differences
+#'   \eqn{\Delta\phi, \Delta\lambda} converted to radians,
+#'   \deqn{a = \sin^2(\Delta\phi / 2)
+#'   + \cos(\phi_i)\cos(\phi_j)\sin^2(\Delta\lambda / 2),\quad
+#'   d(x_i, y_j) = 2 R \arcsin(\sqrt{a}),}
+#'   where \eqn{R = 6371} km.
 #'   }
 #'
 #'   \item{`"standardized_euclidean"`}{
-#'   Euclidean distance with each feature scaled by its sample variance
-#'   \eqn{s_c^2} estimated from `A`.
+#'   Euclidean distance with squared differences weighted by the inverse of
+#'   the corresponding sample variance \eqn{s_c^2} estimated from `A`.
 #'   \deqn{d(x_i, y_j) = \sqrt{\sum_{c=1}^{k}\frac{(x_{ic}-y_{jc})^2}{s_c^2}},}
-#'   where features with zero variance are dropped.
+#'   where features with zero variance in `A` contribute `0`, even when
+#'   their values in `B` differ. Swapping `A` and `B` can change the
+#'   variances and the resulting distances.
 #'   }
 #'
 #'   \item{`"spearman"`}{
 #'   Spearman correlation distance, i.e. one minus Spearman's rank correlation
-#'   computed between the within-row average ranks of `x_i` and `y_j`.
+#'   computed between the ranks within each row. Ties are assigned average ranks.
 #'   \deqn{d(x_i, y_j) = 1 - \rho_s(x_i, y_j).}
+#'   If either row is constant, the distance is `1`.
 #'   }
 #'
 #'   \item{`"mahalanobis"`}{
 #'   Mahalanobis distance using the sample covariance matrix \eqn{S} estimated
 #'   from `A` (\eqn{B} is ignored).
 #'   \deqn{d(x_i, x_j) = \sqrt{(x_i - x_j)^\top S^{-1}(x_i - x_j)}.}
+#'   A well-defined Mahalanobis distance requires a positive-definite
+#'   covariance matrix. Constant or collinear columns can make the inversion
+#'   fail.
 #'   }
 #'
 #'   \item{`"hamming"`}{
-#'   Hamming distance, counts the number of positions where values differ.
-#'   Useful for categorical/binary data.
+#'   Hamming distance, the count of positions where values differ by exact
+#'   comparison. Use binary values or consistently coded numeric categories.
 #'   \deqn{d(x_i, y_j) = \sum_{c=1}^{k} \mathbb{1}(x_{ic} \neq y_{jc}).}
 #'   }
 #'
 #'   \item{`"jaccard"`}{
 #'   Jaccard distance for binary/set-based data (treating non-zero values as 1).
 #'   \deqn{d(x_i, y_j) = 1 - \frac{|x_i \cap y_j|}{|x_i \cup y_j|},}
-#'   where intersection and union are computed treating non-zero elements as 1.
+#'   where intersection and union are computed over the column positions with
+#'   nonzero values. Two all-zero rows have distance `0`.
 #'   }
 #'
 #'   \item{`"gower"`}{
-#'   Gower distance for mixed data types. Scales each feature by its range and
-#'   averages the absolute differences.
+#'   Gower distance for numeric features on different scales. It averages
+#'   absolute numeric differences after scaling each feature by its range.
 #'   \deqn{d(x_i, y_j) = \frac{1}{k}\sum_{c=1}^{k}\frac{|x_{ic}-y_{jc}|}{R_c},}
 #'   where \eqn{R_c} is the range (max - min) of feature \eqn{c} in `A`.
+#'   A zero range is replaced by `1`. Values in `B` outside the ranges of
+#'   `A` can yield distances greater than `1`. Swapping `A` and `B` can
+#'   change the ranges and the resulting distances.
 #'   }
 #' }
 #'
-#' @return A numeric matrix where entry `[i, j]` is the distance between row
-#'   `i` of `A` and row `j` of `B` (or row `j` of `A` when `B = NULL`).
+#' @return A numeric matrix of size `nrow(A) x nrow(B)`, where entry
+#'   `[i, j]` is the distance between row `i` of `A` and row `j` of `B`.
+#'   If `B` is omitted, or the method is Mahalanobis, the result is a
+#'   symmetric `nrow(A) x nrow(A)` matrix of distances within `A`. The
+#'   diagonal follows the selected method's conventions for self-distances.
 #'
 #' @examples
 #' set.seed(1)
@@ -169,6 +198,10 @@
 #'
 #' # mixed-scale numeric data: Gower distance
 #' fdist(A, method = "gower")
+#'
+#' # non-negative weights: Jensen-Shannon normalizes the rows
+#' counts <- rbind(c(3, 1, 0), c(0, 1, 3))
+#' fdist(counts, method = "jensen_shannon")
 #'
 #' # geographic coordinates (latitude, longitude) in degrees
 #' cities <- rbind(c(40.4168, -3.7038),  # Madrid

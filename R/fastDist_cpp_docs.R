@@ -10,7 +10,8 @@
 #' This function is an internal backend implemented in C++ and exposed via Rcpp.
 #'
 #' @param Ar Numeric matrix of size `m x k` with observations in rows.
-#' @param Br Numeric matrix of size `n x k` with observations in rows.
+#' @param Br Numeric matrix of size `n x k` with observations in rows and
+#'   features in the same order as in `Ar`.
 #'
 #' @return Numeric `m x n` matrix with pairwise distances.
 #' @usage .euclidean(Ar, Br)
@@ -43,14 +44,14 @@ NULL
 #' @description
 #' Computes the Minkowski distance between rows of `Ar` and `Br` for a given `p`.
 #' @details
-#' For \eqn{p > 0} and observations \eqn{x, y \in \mathbb{R}^k}, the Minkowski
-#' distance is defined as:
+#' For finite \eqn{p \ge 1} and observations \eqn{x, y \in \mathbb{R}^k},
+#' the Minkowski distance is defined as:
 #' \deqn{d(x, y) = \left(\sum_{i=1}^{k}|x_i - y_i|^p\right)^{1/p}}
 #' Special cases include \eqn{p=1} (Manhattan) and \eqn{p=2} (Euclidean).
 #' This function is an internal backend implemented in C++ and exposed via Rcpp.
 #'
 #' @inheritParams .euclidean
-#' @param p Order of the Minkowski distance, with `p > 0`.
+#' @param p Order of the Minkowski distance, with \eqn{p \ge 1}.
 #'
 #' @return Numeric `m x n` matrix with pairwise distances.
 #' @usage .minkowski(Ar, Br, p)
@@ -70,6 +71,7 @@ NULL
 #' \deqn{\mathrm{corr}(x, y) =
 #' \frac{\sum_{i=1}^{k}(x_i - \bar{x})(y_i - \bar{y})}
 #' {\sqrt{\sum_{i=1}^{k}(x_i - \bar{x})^2}\sqrt{\sum_{i=1}^{k}(y_i - \bar{y})^2}}}
+#' If either row is constant, the backend returns `1`.
 #' This function is an internal backend implemented in C++ and exposed via Rcpp.
 #'
 #' @inheritParams .euclidean
@@ -89,7 +91,7 @@ NULL
 #' Cosine distance is defined as:
 #' \deqn{d(x, y) = 1 - \frac{x \cdot y}{\|x\|_2\|y\|_2}}
 #' where \eqn{x \cdot y} is the dot product and \eqn{\|\cdot\|_2} is the
-#' Euclidean norm.
+#' Euclidean norm. If either row is all zero, the backend returns `1`.
 #' This function is an internal backend implemented in C++ and exposed via Rcpp.
 #'
 #' @inheritParams .euclidean
@@ -185,7 +187,8 @@ NULL
 #' @name .hellinger
 #' @description
 #' Computes the Hellinger distance between rows of `Ar` and `Br`. Inputs are
-#' assumed to be non-negative.
+#' assumed to be non-negative. Supply rows that already sum to one for
+#' probability distributions.
 #' @details
 #' For non-negative observations \eqn{x, y \in \mathbb{R}^k}:
 #' \deqn{d(x, y) = \frac{1}{\sqrt{2}}
@@ -204,7 +207,8 @@ NULL
 #'
 #' @name .chisquared
 #' @description
-#' Computes the symmetric chi-squared distance between rows of `Ar` and `Br`.
+#' Computes the symmetric chi-squared distance between non-negative rows of
+#' `Ar` and `Br`.
 #' @details
 #' For observations \eqn{x, y \in \mathbb{R}^k}:
 #' \deqn{d(x, y) = \frac{1}{2}\sum_{i=1}^{k}\frac{(x_i - y_i)^2}{x_i + y_i}}
@@ -223,8 +227,9 @@ NULL
 #'
 #' @name .jensenshannon
 #' @description
-#' Computes the Jensen-Shannon distance between rows of `Ar` and `Br`. Each row
-#' is normalized to sum to one before the computation.
+#' Computes the Jensen-Shannon distance between non-negative rows of `Ar` and
+#' `Br`. Rows with a positive sum are normalized to sum to one, while
+#' all-zero rows stay zero. Terms with zero weight contribute zero.
 #' @details
 #' Let \eqn{m = (x + y)/2}. The Jensen-Shannon distance is the square root of the
 #' Jensen-Shannon divergence (natural logarithm):
@@ -272,7 +277,7 @@ NULL
 #' @details
 #' Let \eqn{s_c^2} be the sample variance of column `c` of `Ar`. Then:
 #' \deqn{d(x, y) = \sqrt{\sum_{c=1}^{k}\frac{(x_c - y_c)^2}{s_c^2}}}
-#' Features with zero variance are dropped.
+#' Features with zero variance in `Ar` contribute zero for finite inputs.
 #' This function is an internal backend implemented in C++ and exposed via Rcpp.
 #'
 #' @inheritParams .euclidean
@@ -292,6 +297,7 @@ NULL
 #' Each row is replaced by its within-row average ranks, and the Pearson
 #' correlation \eqn{\rho_s} is computed on those ranks:
 #' \deqn{d(x, y) = 1 - \rho_s(x, y)}
+#' If either row is constant, the backend returns `1`.
 #' This function is an internal backend implemented in C++ and exposed via Rcpp.
 #'
 #' @inheritParams .euclidean
@@ -309,8 +315,8 @@ NULL
 #' Computes the Mahalanobis distance matrix between all rows in `Ar`.
 #' @details
 #' Let \eqn{S} be the sample covariance matrix of `Ar`, and \eqn{S^{-1}} its
-#' inverse. For two observations \eqn{x, y \in \mathbb{R}^k}, Mahalanobis
-#' distance is defined as:
+#' inverse, which requires a positive-definite covariance matrix. For two
+#' observations \eqn{x, y \in \mathbb{R}^k}, Mahalanobis distance is:
 #' \deqn{d(x, y) = \sqrt{(x - y)^\top S^{-1}(x - y)}}
 #' This function is an internal backend implemented in C++ and exposed via Rcpp.
 #'
@@ -331,7 +337,8 @@ NULL
 #' @details
 #' For observations \eqn{x, y \in \mathbb{R}^k}:
 #' \deqn{d(x, y) = \sum_{i=1}^{k}\mathbf{1}(x_i \neq y_i)}
-#' Intended for binary or integer-coded categorical data.
+#' Intended for binary or consistently coded numeric categories. The backend
+#' compares values by exact numeric equality.
 #' This function is an internal backend implemented in C++ and exposed via Rcpp.
 #'
 #' @inheritParams .euclidean
@@ -368,7 +375,7 @@ NULL
 #' @name .gower
 #' @description
 #' Computes the Gower distance between rows of `Ar` and `Br`, scaling each
-#' feature by its range estimated from `Ar`.
+#' numeric feature by its range estimated from `Ar`.
 #' @details
 #' Let \eqn{R_c} be the range (max - min) of column `c` of `Ar` (columns with
 #' zero range use \eqn{R_c = 1}). Then:
