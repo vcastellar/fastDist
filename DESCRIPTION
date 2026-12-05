@@ -1,24 +1,22 @@
 Package: fastDist
 Type: Package
-Title: Fast Pairwise Distances Between the Rows of Two Matrices
+Title: Pairwise Distances and Similarities Between Rows
 Version: 1.1.0
-Date: 2026-07-04
 Authors@R:
     person("Vicente", "Castellar Sebastia", role = c("aut", "cre"),
            email = "vic.sebastia@gmail.com")
-Description: Fast computation of pairwise distances between the rows of two
-    matrices. The fdist() function dispatches to C++ backends
-    (built on 'RcppArmadillo', parallelised with 'OpenMP' where available)
-    for a wide range of distance metrics: Euclidean, Manhattan, Minkowski,
+Description: Computes pairwise distances and similarities between the rows of
+    one or two matrices. Distances include Euclidean, Manhattan, Minkowski,
     correlation, cosine, Canberra, supremum, squared Euclidean, Bray-Curtis,
     Hellinger, chi-squared, Jensen-Shannon, Haversine, standardized
     Euclidean, Spearman, Mahalanobis, Hamming, Jaccard and Gower distances.
-    Gower also supports data frames with mixed variable types. The fsimil()
-    function computes cosine, Pearson correlation and Jaccard similarities.
+    Gower also supports data frames with mixed variable types. Similarity
+    measures include cosine, Pearson correlation and Jaccard. Computations
+    use C++ routines built with 'RcppArmadillo' and use OpenMP when available.
 License: GPL-3
 URL: https://github.com/vcastellar/fastDist
 BugReports: https://github.com/vcastellar/fastDist/issues
-Depends: R (>= 3.5.0)
+Depends: R (>= 4.1.0)
 Imports: Rcpp (>= 1.0.0),
     registry
 LinkingTo: Rcpp,
@@ -27,11 +25,10 @@ Suggests: testthat,
     cluster,
     knitr,
     rmarkdown,
-    microbenchmark,
     parallelDist,
     proxy,
     rdist,
-    ggplot2
+    Rfast
 VignetteBuilder: knitr
 Roxygen: list(markdown = TRUE)
 Encoding: UTF-8

@@ -1,27 +1,21 @@
-# CRAN comments for fastDist 1.1.0
+# fastDist 1.1.0
 
-## Submission
+## Test environment
 
-This is the first submission of fastDist to CRAN.
-
-## Test environments
-
-* local Linux (Ubuntu), R release
-* win-builder (devel and release)
-* R-hub: Windows Server (R devel), Ubuntu Linux (R release), Fedora Linux
-  (R devel)
+- Debian GNU/Linux 13 (x86-64), R 4.5.3, GCC and GNU Fortran 15.3.0.
+- The package was also built and tested with C++14 and OpenMP disabled on
+  the same system.
 
 ## R CMD check results
 
-0 errors | 0 warnings | 0 notes
+`R CMD check --as-cran` reported 0 errors, 0 warnings, and 0 notes.
+The check included the examples, the test suite, the vignette rebuild, and
+the PDF and HTML manuals. Remote incoming checks and the network clock
+check were disabled because the environment cannot reach those services.
 
-(There may be a NOTE about a new submission on win-builder, which is
-expected for a first release.)
+## Reviewer notes
 
-## Notes for the reviewers
-
-* The package contains C++ code parallelised with OpenMP. OpenMP is enabled
-  through the portable `$(SHLIB_OPENMP_CXXFLAGS)` mechanism, so the package
-  also builds and runs correctly on toolchains without OpenMP support.
-* Examples, tests and the vignette only use small matrices, so check times
-  are short.
+- The C++ code uses the R toolchain's OpenMP flags when available. It
+  defaults to at most two OpenMP threads.
+- The examples, vignette and tests use small inputs. The performance
+  benchmarks and their results are available in the GitHub repository.

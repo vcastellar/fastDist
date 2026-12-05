@@ -2,6 +2,7 @@
 #include <Rmath.h>
 #include <algorithm>
 #include <cmath>
+#include <cstdlib>
 #include <vector>
 #ifdef _OPENMP
 #include <omp.h>
@@ -12,18 +13,35 @@
 using namespace Rcpp;
 using namespace RcppArmadillo;
 
+#ifdef _OPENMP
+inline int fastdist_threads() {
+  const int available = omp_get_max_threads();
+  const char* configured = std::getenv("OMP_NUM_THREADS");
+  return configured && *configured ? available : std::min(available, 2);
+}
+#endif
+
 inline bool same_input(const NumericMatrix& Ar, const NumericMatrix& Br) {
   return (Ar.begin() == Br.begin()) && (Ar.nrow() == Br.nrow()) && (Ar.ncol() == Br.ncol());
 }
 
 
 
+// Validate the matrix shape before constructing views of the R buffers.
+inline int common_feature_count(const NumericMatrix& A, const NumericMatrix& B) {
+  const int columns = A.ncol();
+  if (columns == 0 || columns != B.ncol()) {
+    stop("A and B must have the same positive number of columns.");
+  }
+  return columns;
+}
+
 // euclidean distance
 // [[Rcpp::export(.euclidean)]]
 NumericMatrix euclidean(NumericMatrix Ar, NumericMatrix Br) {
   int m = Ar.nrow(),
     n = Br.nrow(),
-    k = Ar.ncol();
+    k = common_feature_count(Ar, Br);
   arma::mat A = arma::mat(Ar.begin(), m, k, false);
   arma::mat B = arma::mat(Br.begin(), n, k, false);
   arma::mat res = arma::mat(m, n, arma::fill::zeros);
@@ -36,7 +54,7 @@ NumericMatrix euclidean(NumericMatrix Ar, NumericMatrix Br) {
   
 
   if (symmetric) {
-#pragma omp parallel for schedule(static) if(m * m > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * m > 10000)
     for (int i = 0; i < m; i++) {
       const double ai_norm = An[i];
       for (int j = i; j < m; j++) {
@@ -56,7 +74,7 @@ NumericMatrix euclidean(NumericMatrix Ar, NumericMatrix Br) {
       }
     }
   } else {
-#pragma omp parallel for schedule(static) if(m * n > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * n > 10000)
     for (int i = 0; i < m; i++) {
       const double ai_norm = An[i];
       for (int j = 0; j < n; j++) {
@@ -85,7 +103,7 @@ NumericMatrix euclidean(NumericMatrix Ar, NumericMatrix Br) {
 NumericMatrix manhattan(NumericMatrix Ar, NumericMatrix Br) {
   int m = Ar.nrow(),
     n = Br.nrow(),
-    k = Ar.ncol();
+    k = common_feature_count(Ar, Br);
   arma::mat A = arma::mat(Ar.begin(), m, k, false);
   arma::mat B = arma::mat(Br.begin(), n, k, false);
   arma::mat res = arma::mat(m, n, arma::fill::zeros);
@@ -94,7 +112,7 @@ NumericMatrix manhattan(NumericMatrix Ar, NumericMatrix Br) {
   const double* Bp = B.memptr();
   
   if (symmetric) {
-#pragma omp parallel for schedule(static) if(m * m > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * m > 10000)
     for (int i = 0; i < m; i++) {
       for (int j = i; j < m; j++) {
         double dist = 0.0;
@@ -106,7 +124,7 @@ NumericMatrix manhattan(NumericMatrix Ar, NumericMatrix Br) {
       }
     }
   } else {
-#pragma omp parallel for schedule(static) if(m * n > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * n > 10000)
     for (int i = 0; i < m; i++) {
       for (int j = 0; j < n; j++) {
         double dist = 0.0;
@@ -131,7 +149,7 @@ NumericMatrix manhattan(NumericMatrix Ar, NumericMatrix Br) {
 NumericMatrix minkowski(NumericMatrix Ar, NumericMatrix Br, double p) {
   int m = Ar.nrow(), 
     n = Br.nrow(),
-    k = Ar.ncol();
+    k = common_feature_count(Ar, Br);
   arma::mat A = arma::mat(Ar.begin(), m, k, false); 
   arma::mat B = arma::mat(Br.begin(), n, k, false); 
   arma::mat res = arma::mat(m, n, arma::fill::zeros);
@@ -139,10 +157,13 @@ NumericMatrix minkowski(NumericMatrix Ar, NumericMatrix Br, double p) {
   const double* Ap = A.memptr();
   const double* Bp = B.memptr();
   
-  double q = 1.0 / p;
+  if (!std::isfinite(p) || p <= 0.0) {
+    stop("Minkowski order p must be positive and finite.");
+  }
+  const double q = 1.0 / p;
   
   if (symmetric) {
-#pragma omp parallel for schedule(static) if(m * m > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * m > 10000)
     for (int i = 0; i < m; i++) {
       for (int j = i; j < m; j++) {
         double dist = 0.0;
@@ -161,7 +182,7 @@ NumericMatrix minkowski(NumericMatrix Ar, NumericMatrix Br, double p) {
       }
     }
   } else {
-#pragma omp parallel for schedule(static) if(m * n > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * n > 10000)
     for (int i = 0; i < m; i++) {
       for (int j = 0; j < n; j++) {
         double dist = 0.0;
@@ -191,7 +212,7 @@ NumericMatrix minkowski(NumericMatrix Ar, NumericMatrix Br, double p) {
 NumericMatrix correlation(NumericMatrix Ar, NumericMatrix Br) {
   int m = Ar.nrow(),
     n = Br.nrow(),
-    k = Ar.ncol();
+    k = common_feature_count(Ar, Br);
   arma::mat A = arma::mat(Ar.begin(), m, k, false);
   arma::mat B = arma::mat(Br.begin(), n, k, false);
   arma::mat res = arma::mat(m, n, arma::fill::zeros);
@@ -203,7 +224,7 @@ NumericMatrix correlation(NumericMatrix Ar, NumericMatrix Br) {
   arma::colvec normA(m, arma::fill::zeros);
   arma::colvec normB(n, arma::fill::zeros);
 
-#pragma omp parallel for schedule(static) if(m > 100)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(m > 100)
   for (int i = 0; i < m; i++) {
     double ss = 0.0;
     for (int col = 0; col < k; col++) {
@@ -213,7 +234,7 @@ NumericMatrix correlation(NumericMatrix Ar, NumericMatrix Br) {
     normA[i] = std::sqrt(ss);
   }
 
-#pragma omp parallel for schedule(static) if(n > 100)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(n > 100)
   for (int j = 0; j < n; j++) {
     double ss = 0.0;
     for (int col = 0; col < k; col++) {
@@ -224,7 +245,7 @@ NumericMatrix correlation(NumericMatrix Ar, NumericMatrix Br) {
   }
 
   if (symmetric) {
-#pragma omp parallel for schedule(static) if(m * m > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * m > 10000)
     for (int i = 0; i < m; i++) {
       for (int j = i; j < m; j++) {
         double corr = 0.0;
@@ -245,7 +266,7 @@ NumericMatrix correlation(NumericMatrix Ar, NumericMatrix Br) {
       }
     }
   } else {
-#pragma omp parallel for schedule(static) if(m * n > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * n > 10000)
     for (int i = 0; i < m; i++) {
       for (int j = 0; j < n; j++) {
         double corr = 0.0;
@@ -273,7 +294,7 @@ NumericMatrix correlation(NumericMatrix Ar, NumericMatrix Br) {
 NumericMatrix cosine(NumericMatrix Ar, NumericMatrix Br) {
   int m = Ar.nrow(),
     n = Br.nrow(),
-    k = Ar.ncol();
+    k = common_feature_count(Ar, Br);
   arma::mat A = arma::mat(Ar.begin(), m, k, false);
   arma::mat B = arma::mat(Br.begin(), n, k, false);
   arma::mat res = arma::mat(m, n, arma::fill::zeros);
@@ -284,7 +305,7 @@ NumericMatrix cosine(NumericMatrix Ar, NumericMatrix Br) {
   arma::colvec normB = arma::sqrt(arma::sum(arma::square(B), 1));
 
   if (symmetric) {
-#pragma omp parallel for schedule(static) if(m * m > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * m > 10000)
     for (int i = 0; i < m; i++) {
       for (int j = i; j < m; j++) {
         double cos_sim = 0.0;
@@ -303,7 +324,7 @@ NumericMatrix cosine(NumericMatrix Ar, NumericMatrix Br) {
       }
     }
   } else {
-#pragma omp parallel for schedule(static) if(m * n > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * n > 10000)
     for (int i = 0; i < m; i++) {
       for (int j = 0; j < n; j++) {
         double cos_sim = 0.0;
@@ -330,7 +351,7 @@ NumericMatrix cosine(NumericMatrix Ar, NumericMatrix Br) {
 NumericMatrix canberra(NumericMatrix Ar, NumericMatrix Br) {
   int m = Ar.nrow(),
     n = Br.nrow(),
-    k = Ar.ncol();
+    k = common_feature_count(Ar, Br);
   arma::mat A = arma::mat(Ar.begin(), m, k, false);
   arma::mat B = arma::mat(Br.begin(), n, k, false);
   arma::mat res = arma::mat(m, n, arma::fill::zeros);
@@ -339,7 +360,7 @@ NumericMatrix canberra(NumericMatrix Ar, NumericMatrix Br) {
   const double* Bp = B.memptr();
   
   if (symmetric) {
-#pragma omp parallel for schedule(static) if(m * m > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * m > 10000)
     for (int i = 0; i < m; i++) {
       for (int j = i; j < m; j++) {
         double dist = 0.0;
@@ -356,7 +377,7 @@ NumericMatrix canberra(NumericMatrix Ar, NumericMatrix Br) {
       }
     }
   } else {
-#pragma omp parallel for schedule(static) if(m * n > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * n > 10000)
     for (int i = 0; i < m; i++) {
       for (int j = 0; j < n; j++) {
         double dist = 0.0;
@@ -381,7 +402,7 @@ NumericMatrix canberra(NumericMatrix Ar, NumericMatrix Br) {
 NumericMatrix supremum(NumericMatrix Ar, NumericMatrix Br) {
   int m = Ar.nrow(),
     n = Br.nrow(),
-    k = Ar.ncol();
+    k = common_feature_count(Ar, Br);
   arma::mat A = arma::mat(Ar.begin(), m, k, false);
   arma::mat B = arma::mat(Br.begin(), n, k, false);
   arma::mat res = arma::mat(m, n, arma::fill::zeros);
@@ -390,7 +411,7 @@ NumericMatrix supremum(NumericMatrix Ar, NumericMatrix Br) {
   const double* Bp = B.memptr();
   
   if (symmetric) {
-#pragma omp parallel for schedule(static) if(m * m > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * m > 10000)
     for (int i = 0; i < m; i++) {
       for (int j = i; j < m; j++) {
         double dist = 0.0;
@@ -402,7 +423,7 @@ NumericMatrix supremum(NumericMatrix Ar, NumericMatrix Br) {
       }
     }
   } else {
-#pragma omp parallel for schedule(static) if(m * n > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * n > 10000)
     for (int i = 0; i < m; i++) {
       for (int j = 0; j < n; j++) {
         double dist = 0.0;
@@ -426,7 +447,7 @@ NumericMatrix supremum(NumericMatrix Ar, NumericMatrix Br) {
 NumericMatrix squared_euclidean(NumericMatrix Ar, NumericMatrix Br) {
   int m = Ar.nrow(),
     n = Br.nrow(),
-    k = Ar.ncol();
+    k = common_feature_count(Ar, Br);
   arma::mat A = arma::mat(Ar.begin(), m, k, false);
   arma::mat B = arma::mat(Br.begin(), n, k, false);
   arma::mat res = arma::mat(m, n, arma::fill::zeros);
@@ -438,7 +459,7 @@ NumericMatrix squared_euclidean(NumericMatrix Ar, NumericMatrix Br) {
   arma::colvec Bn = arma::sum(arma::square(B), 1);
 
   if (symmetric) {
-#pragma omp parallel for schedule(static) if(m * m > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * m > 10000)
     for (int i = 0; i < m; i++) {
       const double ai_norm = An[i];
       for (int j = i; j < m; j++) {
@@ -457,7 +478,7 @@ NumericMatrix squared_euclidean(NumericMatrix Ar, NumericMatrix Br) {
       }
     }
   } else {
-#pragma omp parallel for schedule(static) if(m * n > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * n > 10000)
     for (int i = 0; i < m; i++) {
       const double ai_norm = An[i];
       for (int j = 0; j < n; j++) {
@@ -485,7 +506,7 @@ NumericMatrix squared_euclidean(NumericMatrix Ar, NumericMatrix Br) {
 NumericMatrix braycurtis(NumericMatrix Ar, NumericMatrix Br) {
   int m = Ar.nrow(),
     n = Br.nrow(),
-    k = Ar.ncol();
+    k = common_feature_count(Ar, Br);
   arma::mat A = arma::mat(Ar.begin(), m, k, false);
   arma::mat B = arma::mat(Br.begin(), n, k, false);
   arma::mat res = arma::mat(m, n, arma::fill::zeros);
@@ -494,7 +515,7 @@ NumericMatrix braycurtis(NumericMatrix Ar, NumericMatrix Br) {
   const double* Bp = B.memptr();
 
   if (symmetric) {
-#pragma omp parallel for schedule(static) if(m * m > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * m > 10000)
     for (int i = 0; i < m; i++) {
       for (int j = i; j < m; j++) {
         double num = 0.0, den = 0.0;
@@ -510,7 +531,7 @@ NumericMatrix braycurtis(NumericMatrix Ar, NumericMatrix Br) {
       }
     }
   } else {
-#pragma omp parallel for schedule(static) if(m * n > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * n > 10000)
     for (int i = 0; i < m; i++) {
       for (int j = 0; j < n; j++) {
         double num = 0.0, den = 0.0;
@@ -534,7 +555,7 @@ NumericMatrix braycurtis(NumericMatrix Ar, NumericMatrix Br) {
 NumericMatrix hellinger(NumericMatrix Ar, NumericMatrix Br) {
   int m = Ar.nrow(),
     n = Br.nrow(),
-    k = Ar.ncol();
+    k = common_feature_count(Ar, Br);
   arma::mat A = arma::mat(Ar.begin(), m, k, false);
   arma::mat B = arma::mat(Br.begin(), n, k, false);
   arma::mat res = arma::mat(m, n, arma::fill::zeros);
@@ -548,7 +569,7 @@ NumericMatrix hellinger(NumericMatrix Ar, NumericMatrix Br) {
   const double inv_sqrt2 = 1.0 / std::sqrt(2.0);
 
   if (symmetric) {
-#pragma omp parallel for schedule(static) if(m * m > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * m > 10000)
     for (int i = 0; i < m; i++) {
       for (int j = i; j < m; j++) {
         double acc = 0.0;
@@ -562,7 +583,7 @@ NumericMatrix hellinger(NumericMatrix Ar, NumericMatrix Br) {
       }
     }
   } else {
-#pragma omp parallel for schedule(static) if(m * n > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * n > 10000)
     for (int i = 0; i < m; i++) {
       for (int j = 0; j < n; j++) {
         double acc = 0.0;
@@ -584,7 +605,7 @@ NumericMatrix hellinger(NumericMatrix Ar, NumericMatrix Br) {
 NumericMatrix chisquared(NumericMatrix Ar, NumericMatrix Br) {
   int m = Ar.nrow(),
     n = Br.nrow(),
-    k = Ar.ncol();
+    k = common_feature_count(Ar, Br);
   arma::mat A = arma::mat(Ar.begin(), m, k, false);
   arma::mat B = arma::mat(Br.begin(), n, k, false);
   arma::mat res = arma::mat(m, n, arma::fill::zeros);
@@ -593,7 +614,7 @@ NumericMatrix chisquared(NumericMatrix Ar, NumericMatrix Br) {
   const double* Bp = B.memptr();
 
   if (symmetric) {
-#pragma omp parallel for schedule(static) if(m * m > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * m > 10000)
     for (int i = 0; i < m; i++) {
       for (int j = i; j < m; j++) {
         double acc = 0.0;
@@ -612,7 +633,7 @@ NumericMatrix chisquared(NumericMatrix Ar, NumericMatrix Br) {
       }
     }
   } else {
-#pragma omp parallel for schedule(static) if(m * n > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * n > 10000)
     for (int i = 0; i < m; i++) {
       for (int j = 0; j < n; j++) {
         double acc = 0.0;
@@ -639,7 +660,7 @@ NumericMatrix chisquared(NumericMatrix Ar, NumericMatrix Br) {
 NumericMatrix jensenshannon(NumericMatrix Ar, NumericMatrix Br) {
   int m = Ar.nrow(),
     n = Br.nrow(),
-    k = Ar.ncol();
+    k = common_feature_count(Ar, Br);
   arma::mat A = arma::mat(Ar.begin(), m, k, false);
   arma::mat B = arma::mat(Br.begin(), n, k, false);
   arma::mat res = arma::mat(m, n, arma::fill::zeros);
@@ -656,7 +677,7 @@ NumericMatrix jensenshannon(NumericMatrix Ar, NumericMatrix Br) {
   const double* Qp = Q.memptr();
 
   if (symmetric) {
-#pragma omp parallel for schedule(static) if(m * m > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * m > 10000)
     for (int i = 0; i < m; i++) {
       for (int j = i; j < m; j++) {
         double acc = 0.0;
@@ -674,7 +695,7 @@ NumericMatrix jensenshannon(NumericMatrix Ar, NumericMatrix Br) {
       }
     }
   } else {
-#pragma omp parallel for schedule(static) if(m * n > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * n > 10000)
     for (int i = 0; i < m; i++) {
       for (int j = 0; j < n; j++) {
         double acc = 0.0;
@@ -700,7 +721,7 @@ NumericMatrix jensenshannon(NumericMatrix Ar, NumericMatrix Br) {
 NumericMatrix haversine(NumericMatrix Ar, NumericMatrix Br) {
   int m = Ar.nrow(),
     n = Br.nrow(),
-    k = Ar.ncol();
+    k = common_feature_count(Ar, Br);
   if (k != 2) {
     stop("haversine distance requires exactly 2 columns (latitude, longitude in degrees)");
   }
@@ -714,7 +735,7 @@ NumericMatrix haversine(NumericMatrix Ar, NumericMatrix Br) {
   const double R = 6371.0; // mean Earth radius in km
 
   if (symmetric) {
-#pragma omp parallel for schedule(static) if(m * m > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * m > 10000)
     for (int i = 0; i < m; i++) {
       const double lat1 = Ap[i] * deg2rad;
       const double lon1 = Ap[m + i] * deg2rad;
@@ -733,7 +754,7 @@ NumericMatrix haversine(NumericMatrix Ar, NumericMatrix Br) {
       }
     }
   } else {
-#pragma omp parallel for schedule(static) if(m * n > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * n > 10000)
     for (int i = 0; i < m; i++) {
       const double lat1 = Ap[i] * deg2rad;
       const double lon1 = Ap[m + i] * deg2rad;
@@ -761,7 +782,7 @@ NumericMatrix haversine(NumericMatrix Ar, NumericMatrix Br) {
 NumericMatrix standardized_euclidean(NumericMatrix Ar, NumericMatrix Br) {
   int m = Ar.nrow(),
     n = Br.nrow(),
-    k = Ar.ncol();
+    k = common_feature_count(Ar, Br);
   arma::mat A = arma::mat(Ar.begin(), m, k, false);
   arma::mat B = arma::mat(Br.begin(), n, k, false);
   arma::mat res = arma::mat(m, n, arma::fill::zeros);
@@ -777,7 +798,7 @@ NumericMatrix standardized_euclidean(NumericMatrix Ar, NumericMatrix Br) {
   }
 
   if (symmetric) {
-#pragma omp parallel for schedule(static) if(m * m > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * m > 10000)
     for (int i = 0; i < m; i++) {
       for (int j = i; j < m; j++) {
         double acc = 0.0;
@@ -791,7 +812,7 @@ NumericMatrix standardized_euclidean(NumericMatrix Ar, NumericMatrix Br) {
       }
     }
   } else {
-#pragma omp parallel for schedule(static) if(m * n > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * n > 10000)
     for (int i = 0; i < m; i++) {
       for (int j = 0; j < n; j++) {
         double acc = 0.0;
@@ -814,7 +835,7 @@ inline arma::mat row_ranks(const arma::mat& M) {
   const int rows = M.n_rows;
   const int cols = M.n_cols;
   arma::mat R(rows, cols);
-#pragma omp parallel for schedule(static) if(rows > 100)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(rows > 100)
   for (int i = 0; i < rows; i++) {
     std::vector<int> idx(cols);
     for (int c = 0; c < cols; c++) idx[c] = c;
@@ -837,11 +858,15 @@ inline arma::mat row_ranks(const arma::mat& M) {
 NumericMatrix spearman(NumericMatrix Ar, NumericMatrix Br) {
   int m = Ar.nrow(),
     n = Br.nrow(),
-    k = Ar.ncol();
+    k = common_feature_count(Ar, Br);
   arma::mat A = arma::mat(Ar.begin(), m, k, false);
   arma::mat B = arma::mat(Br.begin(), n, k, false);
   arma::mat res = arma::mat(m, n, arma::fill::zeros);
   const bool symmetric = same_input(Ar, Br);
+
+  if (!A.is_finite() || (!symmetric && !B.is_finite())) {
+    stop("Spearman distance requires finite values.");
+  }
 
   // ranks within each row, then Pearson correlation on the ranks
   arma::mat RA = row_ranks(A);
@@ -853,7 +878,7 @@ NumericMatrix spearman(NumericMatrix Ar, NumericMatrix Br) {
   arma::colvec normA(m, arma::fill::zeros);
   arma::colvec normB(n, arma::fill::zeros);
 
-#pragma omp parallel for schedule(static) if(m > 100)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(m > 100)
   for (int i = 0; i < m; i++) {
     double ss = 0.0;
     for (int col = 0; col < k; col++) {
@@ -863,7 +888,7 @@ NumericMatrix spearman(NumericMatrix Ar, NumericMatrix Br) {
     normA[i] = std::sqrt(ss);
   }
 
-#pragma omp parallel for schedule(static) if(n > 100)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(n > 100)
   for (int j = 0; j < n; j++) {
     double ss = 0.0;
     for (int col = 0; col < k; col++) {
@@ -874,7 +899,7 @@ NumericMatrix spearman(NumericMatrix Ar, NumericMatrix Br) {
   }
 
   if (symmetric) {
-#pragma omp parallel for schedule(static) if(m * m > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * m > 10000)
     for (int i = 0; i < m; i++) {
       for (int j = i; j < m; j++) {
         double rho = 0.0;
@@ -895,7 +920,7 @@ NumericMatrix spearman(NumericMatrix Ar, NumericMatrix Br) {
       }
     }
   } else {
-#pragma omp parallel for schedule(static) if(m * n > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * n > 10000)
     for (int i = 0; i < m; i++) {
       for (int j = 0; j < n; j++) {
         double rho = 0.0;
@@ -924,6 +949,9 @@ NumericMatrix spearman(NumericMatrix Ar, NumericMatrix Br) {
 NumericMatrix mahalanobis(NumericMatrix Ar) {
   int m = Ar.nrow(),
     k = Ar.ncol();
+  if (m < 2 || k == 0) {
+    stop("Mahalanobis distance requires at least two rows and one column.");
+  }
   arma::mat A = arma::mat(Ar.begin(), m, k, false);
   arma::mat S = arma::inv_sympd(arma::cov(A));
   arma::mat AS = A * S;
@@ -932,7 +960,7 @@ NumericMatrix mahalanobis(NumericMatrix Ar) {
   const double* AS_p = AS.memptr();
   const double* A_p = A.memptr();
 
-#pragma omp parallel for schedule(static) if(m * m > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * m > 10000)
   for (int i = 0; i < m; i++) {
     for (int j = i; j < m; j++) {
       double dot = 0.0;
@@ -957,7 +985,7 @@ NumericMatrix mahalanobis(NumericMatrix Ar) {
 NumericMatrix hamming(NumericMatrix Ar, NumericMatrix Br) {
   int m = Ar.nrow(),
     n = Br.nrow(),
-    k = Ar.ncol();
+    k = common_feature_count(Ar, Br);
   arma::mat A = arma::mat(Ar.begin(), m, k, false);
   arma::mat B = arma::mat(Br.begin(), n, k, false);
   arma::mat res = arma::mat(m, n, arma::fill::zeros);
@@ -966,7 +994,7 @@ NumericMatrix hamming(NumericMatrix Ar, NumericMatrix Br) {
   const double* Bp = B.memptr();
 
   if (symmetric) {
-#pragma omp parallel for schedule(static) if(m * m > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * m > 10000)
     for (int i = 0; i < m; i++) {
       for (int j = i; j < m; j++) {
         int dist = 0;
@@ -980,7 +1008,7 @@ NumericMatrix hamming(NumericMatrix Ar, NumericMatrix Br) {
       }
     }
   } else {
-#pragma omp parallel for schedule(static) if(m * n > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * n > 10000)
     for (int i = 0; i < m; i++) {
       for (int j = 0; j < n; j++) {
         int dist = 0;
@@ -1003,7 +1031,7 @@ NumericMatrix hamming(NumericMatrix Ar, NumericMatrix Br) {
 NumericMatrix jaccard(NumericMatrix Ar, NumericMatrix Br) {
   int m = Ar.nrow(),
     n = Br.nrow(),
-    k = Ar.ncol();
+    k = common_feature_count(Ar, Br);
   arma::mat A = arma::mat(Ar.begin(), m, k, false);
   arma::mat B = arma::mat(Br.begin(), n, k, false);
   arma::mat res = arma::mat(m, n, arma::fill::zeros);
@@ -1012,7 +1040,7 @@ NumericMatrix jaccard(NumericMatrix Ar, NumericMatrix Br) {
   const double* Bp = B.memptr();
 
   if (symmetric) {
-#pragma omp parallel for schedule(static) if(m * m > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * m > 10000)
     for (int i = 0; i < m; i++) {
       for (int j = i; j < m; j++) {
         int intersection = 0, union_size = 0;
@@ -1028,7 +1056,7 @@ NumericMatrix jaccard(NumericMatrix Ar, NumericMatrix Br) {
       }
     }
   } else {
-#pragma omp parallel for schedule(static) if(m * n > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * n > 10000)
     for (int i = 0; i < m; i++) {
       for (int j = 0; j < n; j++) {
         int intersection = 0, union_size = 0;
@@ -1052,7 +1080,7 @@ NumericMatrix jaccard(NumericMatrix Ar, NumericMatrix Br) {
 NumericMatrix gower(NumericMatrix Ar, NumericMatrix Br) {
   int m = Ar.nrow(),
     n = Br.nrow(),
-    k = Ar.ncol();
+    k = common_feature_count(Ar, Br);
   arma::mat A = arma::mat(Ar.begin(), m, k, false);
   arma::mat B = arma::mat(Br.begin(), n, k, false);
   arma::mat res = arma::mat(m, n, arma::fill::zeros);
@@ -1070,7 +1098,7 @@ NumericMatrix gower(NumericMatrix Ar, NumericMatrix Br) {
   }
 
   if (symmetric) {
-#pragma omp parallel for schedule(static) if(m * m > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * m > 10000)
     for (int i = 0; i < m; i++) {
       for (int j = i; j < m; j++) {
         double acc = 0.0;
@@ -1085,7 +1113,7 @@ NumericMatrix gower(NumericMatrix Ar, NumericMatrix Br) {
       }
     }
   } else {
-#pragma omp parallel for schedule(static) if(m * n > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * n > 10000)
     for (int i = 0; i < m; i++) {
       for (int j = 0; j < n; j++) {
         double acc = 0.0;
@@ -1117,7 +1145,7 @@ NumericMatrix gower_mixed(NumericMatrix A, NumericMatrix B,
   const double* weight = weights.begin();
   double* out = result.begin();
 
-#pragma omp parallel for schedule(static) if(static_cast<double>(m) * n > 10000)
+#pragma omp parallel for num_threads(fastdist_threads()) schedule(static) if(static_cast<double>(m) * n > 10000)
   for (int i = 0; i < m; ++i) {
     for (int j = symmetric ? i + 1 : 0; j < n; ++j) {
       long double total = 0.0, comparable_weight = 0.0;

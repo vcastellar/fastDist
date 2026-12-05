@@ -54,6 +54,13 @@ compared by column position. Encode categorical values consistently as
 numeric codes for Hamming distance.
 }
 
+\section{Parallel execution}{
+
+When built with OpenMP, fastDist uses up to two threads by default.
+Set the \code{OMP_NUM_THREADS} environment variable before starting R to
+control the number of threads.
+}
+
 \section{Distance methods}{
 
 Let \eqn{x_i = (x_{i1}, \ldots, x_{ik})} be row \code{i} from \code{A} and
@@ -274,6 +281,53 @@ fdist(cities, method = "haversine")
 # all available methods
 fdistregistry$get_entry_names()
 
+}
+\references{
+Deza, M. M. and Deza, E. (2016). \emph{Encyclopedia of Distances}.
+4th edition, Springer. \doi{10.1007/978-3-662-52844-0}.
+
+Bray, J. R. and Curtis, J. T. (1957). An ordination of the upland forest
+communities of southern Wisconsin. \emph{Ecological Monographs}, 27(4),
+325-349. \doi{10.2307/1942268}.
+
+Endres, D. M. and Schindelin, J. E. (2003). A new metric for probability
+distributions. \emph{IEEE Transactions on Information Theory}, 49(7),
+1858-1860. \doi{10.1109/TIT.2003.813506}.
+
+Gower, J. C. (1971). A general coefficient of similarity and some of its
+properties. \emph{Biometrics}, 27(4), 857-871. \doi{10.2307/2528823}.
+
+Hamming, R. W. (1950). Error detecting and error correcting codes.
+\emph{Bell System Technical Journal}, 29(2), 147-160.
+\doi{10.1002/j.1538-7305.1950.tb00463.x}.
+
+Jaccard, P. (1912). The distribution of the flora in the Alpine zone.
+\emph{New Phytologist}, 11(2), 37-50. \doi{10.1111/j.1469-8137.1912.tb05611.x}.
+
+Kaufman, L. and Rousseeuw, P. J. (1990). \emph{Finding Groups in Data:
+An Introduction to Cluster Analysis}. Wiley. \doi{10.1002/9780470316801}.
+
+Legendre, P. and Gallagher, E. D. (2001). Ecologically meaningful
+transformations for ordination of species data. \emph{Oecologia}, 129, 271-280.
+\doi{10.1007/s004420100716}.
+
+Lin, J. (1991). Divergence measures based on the Shannon entropy.
+\emph{IEEE Transactions on Information Theory}, 37(1), 145-151. \doi{10.1109/18.61115}.
+
+Mahalanobis, P. C. (1936). On the generalised distance in statistics.
+\emph{Proceedings of the National Institute of Sciences of India}, 2(1), 49-55.
+
+Pearson, K. (1896). Mathematical contributions to the theory of evolution.
+III. Regression, heredity, and panmixia. \emph{Philosophical Transactions of
+the Royal Society of London. Series A}, 187, 253-318.
+\doi{10.1098/rsta.1896.0007}.
+
+Sinnott, R. W. (1984). Virtues of the haversine.
+\emph{Sky & Telescope}, 68(2), 159.
+
+Spearman, C. (1904). The proof and measurement of association between
+two things. \emph{The American Journal of Psychology}, 15(1), 72-101.
+\doi{10.2307/1412159}.
 }
 \seealso{
 \code{\link[=fsimil]{fsimil()}} for similarities, and \link{fdistregistry} for the

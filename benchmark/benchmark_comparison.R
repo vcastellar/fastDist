@@ -1,7 +1,8 @@
 # Reproducible benchmark: fastDist distances and similarities
 # -----------------------------------------------------------------------------
-# Compares cross distances with parallelDist, proxy, and rdist, and signed
-# row similarities with proxy::simil(). Mixed-type Gower is compared with
+# Compares cross distances with parallelDist, proxy, rdist, and Rfast.
+# Row similarities are compared with proxy::simil() and, for cosine,
+# Rfast::dista(). Mixed-type Gower is compared with
 # cluster::daisy() within one table and with proxy::dist() across two tables.
 #
 # parallelDist computes a square distance matrix. Its benchmark includes
@@ -10,12 +11,14 @@
 # Before timing, each competitor's result is checked against fastDist using
 # the maximum absolute difference. Missing packages, unsupported methods,
 # errors, and results outside the tolerance are recorded as exclusions.
+# Rfast 2.1.5.2 can return zero-filled matrices on some builds. The same
+# correctness check excludes those results when they differ from fastDist.
 #
 # Required packages: fastDist, microbenchmark, callr, and ps.
-# Optional packages: parallelDist, proxy, rdist, cluster, and ggplot2.
+# Optional packages: parallelDist, proxy, rdist, Rfast, cluster, and ggplot2.
 #
 # install.packages(c("microbenchmark", "callr", "ps",
-#                    "parallelDist", "proxy", "rdist", "cluster", "ggplot2"))
+#                    "parallelDist", "proxy", "rdist", "Rfast", "cluster", "ggplot2"))
 #
 # Run the full benchmark:
 #   Rscript benchmark_comparison.R
@@ -43,6 +46,8 @@ method_map <- data.frame(
             "Gower", NA),
   rdist = c("euclidean", "manhattan", "minkowski", "canberra",
             "maximum", "hamming", "jaccard", rep(NA_character_, 5)),
+  Rfast = c("euclidean", "manhattan", "minkowski", "canberra", "maximum",
+            NA, NA, "cosine", rep(NA_character_, 4)),
   cluster = c(rep(NA_character_, 11), "gower"),
   scenario = c(rep("cross_distance", 7), rep("cross_similarity", 3),
                "mixed_gower_cross", "mixed_gower_within"),
@@ -75,6 +80,11 @@ mixed_gower_data <- function(n) {
 }
 
 compute_case <- function(pkg, A, B, method, p, threads, scenario) {
+  if (pkg == "Rfast") {
+    # dista() returns signed cosine similarity when type is "cosine".
+    return(Rfast::dista(A, B, type = method, p = p,
+                       parallel = method == "euclidean" && threads > 1L))
+  }
   if (scenario == "cross_similarity") {
     if (pkg == "fastDist") {
       return(fastDist::fsimil(A, B, method = sub("_similarity$", "", method)))
@@ -256,7 +266,7 @@ run_benchmark <- function(a_rows = 5000L,
     stop("Install these packages: ", paste(missing, collapse = ", "))
   }
   
-  packages <- c("fastDist", "parallelDist", "proxy", "rdist", "cluster")
+  packages <- c("fastDist", "parallelDist", "proxy", "rdist", "Rfast", "cluster")
   available <- setNames(
     vapply(packages, requireNamespace, logical(1), quietly = TRUE),
     packages
@@ -295,8 +305,8 @@ run_benchmark <- function(a_rows = 5000L,
     dimensions <- c(nr_a, if (is.null(B)) nr_a else nr_b)
     competitors <- switch(
       scenario,
-      cross_distance = c("parallelDist", "proxy", "rdist"),
-      cross_similarity = "proxy",
+      cross_distance = c("parallelDist", "proxy", "rdist", "Rfast"),
+      cross_similarity = c("proxy", "Rfast"),
       mixed_gower_cross = "proxy",
       mixed_gower_within = "cluster"
     )
@@ -346,7 +356,9 @@ run_benchmark <- function(a_rows = 5000L,
     invisible(gc())
 
     for (pkg in names(differences)) {
-      n_threads <- if (pkg %in% c("fastDist", "parallelDist")) threads else 1L
+      uses_threads <- pkg %in% c("fastDist", "parallelDist") ||
+        (pkg == "Rfast" && metric == "euclidean")
+      n_threads <- if (uses_threads) threads else 1L
       detail <- measure_case(pkg, A, B, method_map[[pkg]][i], p, times, n_threads,
                              scenario)
       id <- data.frame(
@@ -432,7 +444,7 @@ run_benchmark <- function(a_rows = 5000L,
     }
   }
   
-  session_packages <- unique(c(required, packages, "ggplot2"))
+  session_packages <- unique(c(required, packages, "ggplot2", "RcppArmadillo"))
   session <- c(
     paste("Date:", format(Sys.time(), "%Y-%m-%d %H:%M:%S %Z")),
     paste("Logical CPUs detected by R:", parallel::detectCores(logical = TRUE)),

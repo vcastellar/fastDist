@@ -28,6 +28,18 @@
 #' fsimil(A, method = "cosine")
 #' fsimil(A, matrix(c(1, 1), nrow = 1), method = "jaccard")
 #'
+#' @references
+#' Deza, M. M. and Deza, E. (2016). *Encyclopedia of Distances*.
+#' 4th edition, Springer. \doi{10.1007/978-3-662-52844-0}.
+#'
+#' Jaccard, P. (1912). The distribution of the flora in the Alpine zone.
+#' *New Phytologist*, 11(2), 37-50. \doi{10.1111/j.1469-8137.1912.tb05611.x}.
+#'
+#' Pearson, K. (1896). Mathematical contributions to the theory of evolution.
+#' III. Regression, heredity, and panmixia. *Philosophical Transactions of
+#' the Royal Society of London. Series A*, 187, 253-318.
+#' \doi{10.1098/rsta.1896.0007}.
+#'
 #' @seealso [fdist()] for distances and dissimilarities.
 #' @export
 fsimil <- function(A, B = NULL, method) {

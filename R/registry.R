@@ -27,12 +27,13 @@
 #'        character(1))
 #'
 #' @seealso [fdist()]
+#' @importFrom registry match_partial_ignorecase registry
 #' @export
-fdistregistry <- registry::registry()
+fdistregistry <- registry()
 
 fdistregistry$set_field("method",
                         type = "character", is_key = TRUE,
-                        index_FUN = registry::match_partial_ignorecase)
+                        index_FUN = match_partial_ignorecase)
 fdistregistry$set_field("fun",
                         type = "function", is_key = FALSE)
 fdistregistry$set_field("p",

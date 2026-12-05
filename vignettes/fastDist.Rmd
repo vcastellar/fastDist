@@ -1,6 +1,7 @@
 ---
 title: "Computing pairwise distances with fastDist"
 author: "Vicente Castellar Sebastia"
+bibliography: references.bib
 output:
   rmarkdown::html_vignette:
     toc: true
@@ -22,8 +23,8 @@ knitr::opts_chunk$set(
 `fastDist` computes pairwise distances between the rows of two matrices `A`
 and `B`. `fdist()` dispatches to C++
 backends implemented with
-[RcppArmadillo](https://cran.r-project.org/package=RcppArmadillo) and
-parallelised with OpenMP where available.
+[RcppArmadillo](https://cran.r-project.org/package=RcppArmadillo)
+[@eddelbuettel2014] and parallelised with OpenMP where available.
 
 Two design decisions distinguish `fastDist` from most alternatives:
 
@@ -54,8 +55,8 @@ fdist(A, B, method = "euclidean")
 ```
 
 Calling `fdist()` with a single matrix computes the full pairwise distance
-matrix within its rows. The result is then a symmetric matrix with a zero
-diagonal, and only the upper triangle is actually computed:
+matrix within its rows. For Euclidean distance, the result is symmetric with
+a zero diagonal up to rounding error:
 
 ```{r}
 fdist(A, method = "euclidean")
@@ -82,7 +83,8 @@ are intended for.
 ### General numeric data
 
 The classical metrics `euclidean`, `manhattan`, `minkowski`, `supremum`
-(Chebyshev) and `squared_euclidean` operate on arbitrary numeric data.
+(Chebyshev) and `squared_euclidean` operate on numeric data. See
+@deza2016 for a survey of distances and their properties.
 
 The `p` argument is only used by `method = "minkowski"` and sets the order
 of the metric; it defaults to `p = 2`. `p = 1` recovers the Manhattan
@@ -113,15 +115,19 @@ fdist(A, B, method = "cosine")
 fdist(A, B, method = "spearman")
 ```
 
-`correlation` is one minus the Pearson correlation, `spearman` is one minus
-Spearman's rank correlation and `cosine` is one minus the cosine similarity.
+`correlation` is one minus the Pearson correlation [@pearson1896],
+`spearman` is one minus Spearman's rank correlation [@spearman1904], and
+`cosine` is one minus the cosine similarity.
 
 ### Non-negative / compositional data
 
 The methods `bray_curtis`, `hellinger`, `chi_squared` and `jensen_shannon`
 are intended for non-negative data such as histograms, species abundances or
-probability distributions. For `jensen_shannon` each row is normalised to
-sum to one before the computation:
+probability distributions. Bray–Curtis is widely used for abundance data
+[@bray1957], and the Hellinger transform is used in ecological ordination
+[@legendre2001]. The Jensen–Shannon distance is the square root of the
+Jensen–Shannon divergence [@lin1991; @endres2003]. With `jensen_shannon`,
+nonzero rows are normalised to sum to one before the computation:
 
 ```{r}
 P <- matrix(runif(5 * 4, 0.1, 5), nrow = 5)
@@ -132,8 +138,8 @@ fdist(P, Q, method = "bray_curtis")
 
 ### Binary and categorical data: Hamming and Jaccard
 
-`hamming` counts the number of positions in which two rows differ, which
-makes it appropriate for categorical codes or binary indicators:
+`hamming` counts the number of positions in which two rows differ
+[@hamming1950]. It can be used with categorical codes or binary indicators:
 
 ```{r}
 X <- matrix(rbinom(6 * 8, 1, 0.5), nrow = 6)
@@ -141,7 +147,7 @@ fdist(X, method = "hamming")
 ```
 
 `jaccard` treats each row as a set (non-zero entries are members) and
-returns one minus the ratio of the intersection to the union:
+returns one minus the ratio of the intersection to the union [@jaccard1912]:
 
 ```{r}
 fdist(X, method = "jaccard")
@@ -168,7 +174,8 @@ mixed <- cbind(
 fdist(mixed, method = "gower")
 ```
 
-For data frames, Gower uses the column types. Numeric and ordered columns
+For data frames, Gower uses the column types [@gower1971; @kaufman1990].
+Numeric and ordered columns
 are range-scaled, nominal columns are compared by label, and binary columns
 can be symmetric or asymmetric. Logical columns are asymmetric by default.
 Missing values are skipped for each pair of rows. When comparing two data
@@ -186,8 +193,8 @@ fdist(survey, method = "gower", type = list(symm = "active"))
 ### Geographic data: Haversine
 
 The `haversine` method computes great-circle distances in kilometres between
-points given as `(latitude, longitude)` in degrees. The input must have
-exactly two columns:
+points given as `(latitude, longitude)` in degrees [@sinnott1984]. The input
+must have exactly two columns:
 
 ```{r}
 cities <- matrix(
@@ -201,8 +208,8 @@ fdist(cities, method = "haversine")
 
 ### Covariance-aware data: Mahalanobis
 
-`method = "mahalanobis"` always works within the rows of `A` (any `B` is
-ignored) and uses the sample covariance matrix estimated from `A`:
+`method = "mahalanobis"` computes distances within `A` using its sample
+covariance matrix [@mahalanobis1936]:
 
 ```{r}
 fdist(A, method = "mahalanobis")
@@ -210,58 +217,26 @@ fdist(A, method = "mahalanobis")
 
 ## Performance
 
-All backends are written in C++ (RcppArmadillo) and parallelised with OpenMP.
-For symmetric problems (`B = NULL`) only the upper triangle is computed, and
-for the Euclidean family the computation is reformulated as a matrix product
-plus row norms, which is substantially faster than the naive double loop.
+The C++ backends use OpenMP when the toolchain supports it. A within-matrix
+calculation computes the upper triangle and mirrors it to return a full
+matrix. The diagonal depends on the selected method.
 
-The package sources ship two reproducible benchmark scripts (they are not
-installed with the package; see the `benchmark/` directory of the GitHub
-repository):
+The [GitHub repository](https://github.com/vcastellar/fastDist#benchmarks)
+contains the benchmark scripts, results, and instructions. From the
+repository root, a small run compares the package with other implementations
+and writes a report and CSV files:
 
-* `benchmark/benchmark_parallelDist.R` compares `fdist()` against
-  `parallelDist::parDist()`.
-* `benchmark/benchmark_comparison.R` compares `fdist()` against
-  `parallelDist::parDist()`, `proxy::dist()` and `rdist::cdist()` for every
-  metric the four packages share, after checking that all packages agree on
-  the result.
-
-A typical invocation looks like this:
-
-```{r, eval = FALSE}
-source("benchmark/benchmark_comparison.R")
-results <- run_benchmark(
-  a_rows = 1000,
-  b_rows = c(1000, 5000, 10000),
-  n_features = 1000
-)
-print(results)
-plot_benchmark(results)   # requires ggplot2
+```sh
+Rscript benchmark/benchmark_comparison.R --quick
 ```
-
-As a reference, the table below reports the mean time in seconds to compute
-the cross-distance matrix between `A` (`1000 x 1000`) and `B` (with a growing
-number of rows), measured with `microbenchmark` on an Intel i5 10400 (6
-cores). `parallelDist` computes square matrices only, so its timings include
-the necessary `rbind()` + slicing step described above:
-
-| method    | rows of B | fastDist (s) | parallelDist (s) |
-|-----------|-----------|--------------|------------------|
-| euclidean | 1000      | 3.08         | 5.13             |
-| euclidean | 10000     | 31.66        | 51.90            |
-| euclidean | 20000     | 79.66        | 99.47            |
-| manhattan | 1000      | 2.30         | 4.68             |
-| manhattan | 10000     | 38.46        | 54.81            |
-| manhattan | 20000     | 89.92        | 106.93           |
-| minkowski | 1000      | 4.31         | 9.19             |
-| minkowski | 10000     | 64.18        | 94.07            |
-| minkowski | 20000     | 139.66       | 185.13           |
-
-Actual timings depend on hardware, BLAS library and number of OpenMP
-threads; run the scripts on your own machine for meaningful numbers.
 
 ## Session information
 
 ```{r}
 sessionInfo()
 ```
+
+## References
+
+::: {#refs}
+:::

@@ -13,6 +13,8 @@ result is computed.
 
 ## Installation
 
+fastDist requires R 4.1 or later.
+
 ```r
 # development version from GitHub
 # install.packages("remotes")
@@ -134,9 +136,10 @@ To reproduce the run from the repository root:
 Rscript benchmark/benchmark_comparison.R
 ```
 
-The script saves its output in `benchmark-results/`. Use `--quick` for a small
-check and install `ggplot2` to generate the PNG. The original two-package
-comparison is available in [benchmark_parallelDist.R](benchmark/benchmark_parallelDist.R).
+The script saves its output in `benchmark-results/`. Install `callr`,
+`microbenchmark`, and `ps` to run it. Install the optional comparison
+packages and `ggplot2` for the PNG. Use `--quick` for a small run. The original
+two-package comparison is in [benchmark_parallelDist.R](benchmark/benchmark_parallelDist.R).
 
 ## License
 
