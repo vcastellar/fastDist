@@ -2,7 +2,7 @@
 % Please edit documentation in R/fdist.R
 \name{fdist}
 \alias{fdist}
-\title{Pairwise Distances Between Rows}
+\title{Pairwise Distances and Dissimilarities Between Rows}
 \usage{
 fdist(A, B = NULL, method, p = NULL, type = list(), weights = NULL)
 }
@@ -41,7 +41,7 @@ diagonal follows the selected method's conventions for self-distances.
 Gower results from data frames use the input row names as dimnames.
 }
 \description{
-Computes distances between every row of \code{A} and every row of \code{B}, or between
+Computes distances or dissimilarities between every row of \code{A} and every row of \code{B}, or between
 all pairs of rows in \code{A} when \code{B} is omitted.
 }
 \section{Input requirements}{

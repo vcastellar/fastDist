@@ -2,9 +2,12 @@
 
 ## New features
 
+* `fsimil_methods()` lists the names accepted by `fsimil()`. The new
+  `similarity` column in `fdist_methods(details = TRUE)` flags these methods.
+
 * New distance methods: `"hamming"` (categorical/binary data), `"jaccard"`
   (binary/set data) and `"gower"` (range-scaled mixed data), bringing the
-  total to 19 metrics.
+  total to 19 distances and dissimilarities.
 * Gower accepts data frames with numeric, nominal, ordinal and binary
   columns, with optional weights and pairwise handling of missing values.
 * `fsimil()` computes cosine, Pearson correlation and Jaccard similarities.

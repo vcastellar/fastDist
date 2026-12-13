@@ -40,12 +40,12 @@
 #' the Royal Society of London. Series A*, 187, 253-318.
 #' \doi{10.1098/rsta.1896.0007}.
 #'
-#' @seealso [fdist()] for distances and dissimilarities.
+#' @seealso [fdist()] for distances and dissimilarities, [fsimil_methods()] for supported names.
 #' @export
 fsimil <- function(A, B = NULL, method) {
   if (!is.character(method) || length(method) != 1L ||
-      !method %in% c("cosine", "correlation", "jaccard")) {
-    stop("method must be one of 'cosine', 'correlation' or 'jaccard'.")
+      !method %in% fsimil_methods()) {
+    stop("method must be one of the names returned by fsimil_methods().")
   }
   1 - fdist(A, B, method = method)
 }

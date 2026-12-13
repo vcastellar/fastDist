@@ -29,3 +29,22 @@ test_that("only Minkowski uses p", {
   expect_equal(fdist(A, method = "minkowski", p = 1)[1, 2], 7)
   expect_equal(fdist(A, method = "euclidean", p = 1)[1, 2], 5)
 })
+
+test_that("similarity support matches the catalogue and fsimil dispatch", {
+  info <- fdist_methods(details = TRUE)
+  expect_setequal(fsimil_methods(), c("cosine", "correlation", "jaccard"))
+  expect_identical(info$similarity, info$method %in% fsimil_methods())
+  expect_identical(fsimil_methods(), info$method[info$similarity])
+
+  A <- rbind(c(1, 0), c(0, 1))
+  B <- matrix(c(-1, 1), nrow = 1)
+  for (method in fsimil_methods()) {
+    expect_equal(fsimil(A, B, method), 1 - fdist(A, B, method))
+  }
+  for (method in info$method[!info$similarity]) {
+    expect_error(fsimil(A, method = method), "fsimil_methods")
+  }
+  for (method in list(NULL, NA_character_, "cos", "Cosine", 1, fsimil_methods())) {
+    expect_error(fsimil(A, method = method), "fsimil_methods")
+  }
+})

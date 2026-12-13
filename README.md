@@ -1,6 +1,6 @@
 # fastDist
 
-Fast computation of pairwise distances between the rows of two matrices.
+Fast computation of pairwise distances, dissimilarities and similarities between the rows of two matrices.
 
 `fdist()` dispatches to C++
 backends built on [RcppArmadillo](https://cran.r-project.org/package=RcppArmadillo)
@@ -35,10 +35,11 @@ S <- fdist(A, method = "cosine")         # 1000 x 1000 symmetric matrix
 
 # list all available methods
 fdist_methods()
-fdist_methods(details = TRUE)  # include descriptions
+fdist_methods(details = TRUE)  # include descriptions and similarity support
+fsimil_methods()              # names accepted by fsimil()
 ```
 
-## Supported distance methods
+## Distances and dissimilarities
 
 | method                    | intended data                       |
 |---------------------------|-------------------------------------|

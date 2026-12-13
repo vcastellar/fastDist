@@ -2,21 +2,27 @@
 % Please edit documentation in R/methods.R
 \name{fdist_methods}
 \alias{fdist_methods}
-\title{List Available Distance Methods}
+\alias{fsimil_methods}
+\title{List Distance, Dissimilarity and Similarity Methods}
 \usage{
 fdist_methods(details = FALSE)
+
+fsimil_methods()
 }
 \arguments{
-\item{details}{A single logical value. Include descriptions if \code{TRUE}.}
+\item{details}{A single logical value. Include method details if \code{TRUE}.}
 }
 \value{
 A character vector of method names, or a data frame with columns
-\code{method} and \code{description} when \code{details = TRUE}.
+\code{method}, \code{description} and \code{similarity} when \code{details = TRUE}.
+The logical column \code{similarity} indicates support for \code{\link[=fsimil]{fsimil()}}.
 }
 \description{
-Lists the exact method names accepted by \code{\link[=fdist]{fdist()}}.
+\code{\link[=fdist_methods]{fdist_methods()}} lists the distances and dissimilarities accepted by \code{\link[=fdist]{fdist()}}.
+\code{\link[=fsimil_methods]{fsimil_methods()}} lists the subset also available as similarities in \code{\link[=fsimil]{fsimil()}}.
 }
 \examples{
 fdist_methods()
 fdist_methods(details = TRUE)
+fsimil_methods()
 }
