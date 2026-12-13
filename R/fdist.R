@@ -1,6 +1,6 @@
-#' Pairwise Distances Between Rows
+#' Pairwise Distances and Dissimilarities Between Rows
 #'
-#' Computes distances between every row of `A` and every row of `B`, or between
+#' Computes distances or dissimilarities between every row of `A` and every row of `B`, or between
 #' all pairs of rows in `A` when `B` is omitted.
 #'
 #' @param A A numeric or logical matrix with observations in rows and

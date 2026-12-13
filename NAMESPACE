@@ -3,5 +3,6 @@
 export(fdist)
 export(fdist_methods)
 export(fsimil)
+export(fsimil_methods)
 importFrom(Rcpp,evalCpp)
 useDynLib(fastDist, .registration = TRUE)

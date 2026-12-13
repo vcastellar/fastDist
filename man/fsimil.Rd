@@ -53,5 +53,5 @@ the Royal Society of London. Series A}, 187, 253-318.
 \doi{10.1098/rsta.1896.0007}.
 }
 \seealso{
-\code{\link[=fdist]{fdist()}} for distances and dissimilarities.
+\code{\link[=fdist]{fdist()}} for distances and dissimilarities, \code{\link[=fsimil_methods]{fsimil_methods()}} for supported names.
 }
