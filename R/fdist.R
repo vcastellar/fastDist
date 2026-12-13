@@ -10,11 +10,10 @@
 #'   in the same column order as in `A`. With `B = NULL` (the default),
 #'   distances are computed within `A`. Mahalanobis always uses only `A`.
 #' @param method A single, exact method name. See **Distance methods** below or
-#'   call `fdistregistry$get_entry_names()` to list the registered methods.
+#'   call `fdist_methods()` to list the available methods.
 #' @param p The order of the Minkowski distance. Supply a finite numeric
-#'   scalar \eqn{p \ge 1} for the standard metric. If `NULL`, the value in
-#'   [fdistregistry] is used (initially `2`). The built-in methods other than
-#'   Minkowski ignore `p`.
+#'   scalar \eqn{p \ge 1} for the standard metric. If `NULL`, Minkowski uses `2`.
+#'   Other methods ignore `p`.
 #' @param type For Gower with data frames, an optional list with elements
 #'   `symm` and/or `asymm`. Each element identifies binary columns by name
 #'   or position. These columns must contain values coded as `0` and `1`
@@ -256,7 +255,7 @@
 #' fdist(cities, method = "haversine")
 #'
 #' # all available methods
-#' fdistregistry$get_entry_names()
+#' fdist_methods()
 #'
 #' @references
 #' Deza, M. M. and Deza, E. (2016). *Encyclopedia of Distances*.
@@ -305,12 +304,12 @@
 #' two things. *The American Journal of Psychology*, 15(1), 72-101.
 #' \doi{10.2307/1412159}.
 #'
-#' @seealso [fsimil()] for similarities, and [fdistregistry] for the
-#'   registry of available distance backends.
+#' @seealso [fsimil()] for similarities, and [fdist_methods()] for available methods.
 #' @export
 fdist <- function(A, B = NULL, method, p = NULL, type = list(), weights = NULL) {
-  if (!method %in% fdistregistry$get_entry_names()) {
-    stop(paste(method, "not found in fdistregistry"))
+  if (!is.character(method) || length(method) != 1L ||
+      !method %in% names(.distance_methods)) {
+    stop("method must be a single name returned by fdist_methods().")
   }
   if (method == "gower" && is.data.frame(A) && (is.null(B) || is.data.frame(B))) {
     return(gower_data_frame(A, B, type, weights))
@@ -319,24 +318,6 @@ fdist <- function(A, B = NULL, method, p = NULL, type = list(), weights = NULL) 
     stop("type and weights are only supported for Gower distance between data frames.")
   }
   A <- as.matrix(A)
-  entry <- fdistregistry$get_entry(method)
-  if (method == "mahalanobis") {
-    result <- entry$fun(A)
-  } else {
-    if (is.null(B)) {
-      B <- A
-    } else {
-      B <- as.matrix(B)
-    }
-    if (is.na(entry$p)) {
-      result <- entry$fun(A, B)
-    } else {
-      if (is.null(p)) {
-        p <- entry$p
-      }
-      result <- entry$fun(A, B, p)
-    }
-  }
-
-  result
+  # Lazy evaluation leaves B untouched for Mahalanobis.
+  .distance_methods[[method]]$fun(A, if (is.null(B)) A else as.matrix(B), p)
 }

@@ -1,7 +1,7 @@
 test_that("native distance backends reject incompatible matrix dimensions", {
   A <- matrix(1:6, ncol = 3)
   B <- matrix(1:6, ncol = 2)
-  methods <- setdiff(fdistregistry$get_entry_names(), "mahalanobis")
+  methods <- setdiff(fdist_methods(), "mahalanobis")
 
   for (metric in methods) {
     expect_error(fdist(A, B, method = metric), "same positive number of columns")
