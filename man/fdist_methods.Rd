@@ -7,15 +7,18 @@
 \usage{
 fdist_methods(details = FALSE)
 
-fsimil_methods()
+fsimil_methods(details = FALSE)
 }
 \arguments{
 \item{details}{A single logical value. Include method details if \code{TRUE}.}
 }
 \value{
-A character vector of method names, or a data frame with columns
-\code{method}, \code{description} and \code{similarity} when \code{details = TRUE}.
-The logical column \code{similarity} indicates support for \code{\link[=fsimil]{fsimil()}}.
+By default, both functions return a character vector of method names.
+With \code{details = TRUE}, both return a data frame with \code{method} and
+\code{description}. Descriptions refer to the measure returned by the corresponding
+function. For example, \code{jaccard} gives Jaccard distance in \code{\link[=fdist]{fdist()}} and
+Jaccard similarity in \code{\link[=fsimil]{fsimil()}}. The \code{\link[=fdist_methods]{fdist_methods()}} table also includes
+a logical \code{similarity} column indicating support for \code{\link[=fsimil]{fsimil()}}.
 }
 \description{
 \code{\link[=fdist_methods]{fdist_methods()}} lists the distances and dissimilarities accepted by \code{\link[=fdist]{fdist()}}.
@@ -25,4 +28,5 @@ The logical column \code{similarity} indicates support for \code{\link[=fsimil]{
 fdist_methods()
 fdist_methods(details = TRUE)
 fsimil_methods()
+fsimil_methods(details = TRUE)
 }

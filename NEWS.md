@@ -2,7 +2,8 @@
 
 ## New features
 
-* `fsimil_methods()` lists the names accepted by `fsimil()`. The new
+* `fsimil_methods()` lists the names accepted by `fsimil()`. Use `details = TRUE`
+  for similarity descriptions. The new
   `similarity` column in `fdist_methods(details = TRUE)` flags these methods.
 
 * New distance methods: `"hamming"` (categorical/binary data), `"jaccard"`
