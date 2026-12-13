@@ -8,8 +8,7 @@
 * Gower accepts data frames with numeric, nominal, ordinal and binary
   columns, with optional weights and pairwise handling of missing values.
 * `fsimil()` computes cosine, Pearson correlation and Jaccard similarities.
-* `fdist(method = "minkowski")` no longer requires `p`: it defaults to the
-  value stored in the registry (`p = 2`).
+* Minkowski distance defaults to `p = 2` when `p` is omitted or `NULL`.
 * New vignette *"Computing pairwise distances with fastDist"* covering all
   metrics, grouped by the kind of data they are intended for.
 * New reproducible benchmark script `benchmark/benchmark_comparison.R`
@@ -19,13 +18,13 @@
 
 ## Bug fixes and internal changes
 
-* `registry` is declared in `Imports`, with its functions imported in the
-  package namespace. `LinkingTo` lists `Rcpp` and `RcppArmadillo`.
+* Breaking change: removed the `registry` dependency and the exported
+  `fdistregistry` object. Replace `fdistregistry$get_entry_names()` with
+  `fdist_methods()`. Use `fdist_methods(details = TRUE)` for descriptions.
+  The method list is internal and cannot be extended through the public API.
 * `src/Makevars` and `src/Makevars.win` cleaned up: removed the unused
   `RcppParallel` linkage and the obsolete `CXX_STD = CXX11` setting; OpenMP
   is enabled through the standard `$(SHLIB_OPENMP_CXXFLAGS)` mechanism.
-* `NAMESPACE` now exports `fdist()` and `fdistregistry` explicitly.
-* `fdistregistry` is documented and `fdist()` gained runnable examples.
 * Matrix backends validate feature counts before accessing the input buffers.
 * OpenMP defaults to at most two threads. Set `OMP_NUM_THREADS` before
   starting R to select a different limit.

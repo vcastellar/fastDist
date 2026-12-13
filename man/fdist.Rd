@@ -16,12 +16,11 @@ in the same column order as in \code{A}. With \code{B = NULL} (the default),
 distances are computed within \code{A}. Mahalanobis always uses only \code{A}.}
 
 \item{method}{A single, exact method name. See \strong{Distance methods} below or
-call \code{fdistregistry$get_entry_names()} to list the registered methods.}
+call \code{fdist_methods()} to list the available methods.}
 
 \item{p}{The order of the Minkowski distance. Supply a finite numeric
-scalar \eqn{p \ge 1} for the standard metric. If \code{NULL}, the value in
-\link{fdistregistry} is used (initially \code{2}). The built-in methods other than
-Minkowski ignore \code{p}.}
+scalar \eqn{p \ge 1} for the standard metric. If \code{NULL}, Minkowski uses \code{2}.
+Other methods ignore \code{p}.}
 
 \item{type}{For Gower with data frames, an optional list with elements
 \code{symm} and/or \code{asymm}. Each element identifies binary columns by name
@@ -279,7 +278,7 @@ cities <- rbind(c(40.4168, -3.7038),  # Madrid
 fdist(cities, method = "haversine")
 
 # all available methods
-fdistregistry$get_entry_names()
+fdist_methods()
 
 }
 \references{
@@ -330,6 +329,5 @@ two things. \emph{The American Journal of Psychology}, 15(1), 72-101.
 \doi{10.2307/1412159}.
 }
 \seealso{
-\code{\link[=fsimil]{fsimil()}} for similarities, and \link{fdistregistry} for the
-registry of available distance backends.
+\code{\link[=fsimil]{fsimil()}} for similarities, and \code{\link[=fdist_methods]{fdist_methods()}} for available methods.
 }

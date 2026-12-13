@@ -34,7 +34,8 @@ D <- fdist(A, B, method = "euclidean")   # 1000 x 500 cross distances
 S <- fdist(A, method = "cosine")         # 1000 x 1000 symmetric matrix
 
 # list all available methods
-fdistregistry$get_entry_names()
+fdist_methods()
+fdist_methods(details = TRUE)  # include descriptions
 ```
 
 ## Supported distance methods

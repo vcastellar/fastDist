@@ -35,9 +35,8 @@ Two design decisions distinguish `fastDist` from most alternatives:
   single input, so obtaining `A x B` cross distances requires stacking the
   matrices and slicing the result, which wastes both time and memory.
 * **One interface, many metrics.** The `method` argument selects among 19
-  distance metrics, all sharing the same C++ infrastructure. The available
-  backends are stored in a registry (`fdistregistry`) that can be inspected
-  at run time.
+  distance metrics, all sharing the same C++ infrastructure. Use `fdist_methods()`
+  to list them.
 
 ```{r}
 library(fastDist)
@@ -64,17 +63,11 @@ fdist(A, method = "euclidean")
 
 ## Supported methods
 
-`fdist()` selects the distance via the `method` argument. The available
-methods are stored in `fdistregistry`:
+`fdist()` selects the distance via the `method` argument. To include descriptions,
+use `details = TRUE`.
 
 ```{r}
-methods <- fdistregistry$get_entry_names()
-descriptions <- vapply(
-  methods,
-  function(m) fdistregistry$get_entry(m)$description,
-  character(1)
-)
-data.frame(method = methods, description = descriptions, row.names = NULL)
+fdist_methods(details = TRUE)
 ```
 
 The remainder of this section groups the methods by the kind of data they
