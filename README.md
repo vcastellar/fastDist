@@ -37,6 +37,7 @@ S <- fdist(A, method = "cosine")         # 1000 x 1000 symmetric matrix
 fdist_methods()
 fdist_methods(details = TRUE)  # include descriptions and similarity support
 fsimil_methods()              # names accepted by fsimil()
+fsimil_methods(details = TRUE) # similarity names and descriptions
 ```
 
 ## Distances and dissimilarities

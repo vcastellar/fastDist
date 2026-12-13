@@ -48,3 +48,20 @@ test_that("similarity support matches the catalogue and fsimil dispatch", {
     expect_error(fsimil(A, method = method), "fsimil_methods")
   }
 })
+
+test_that("similarity descriptions correspond to the measures returned by fsimil", {
+  expected <- c(correlation = "Pearson correlation coefficient",
+                cosine = "Cosine similarity", jaccard = "Jaccard similarity")
+  info <- fsimil_methods(details = TRUE)
+  expect_s3_class(info, "data.frame")
+  expect_identical(names(info), c("method", "description"))
+  expect_identical(info$method, fsimil_methods())
+  expect_identical(fsimil_methods(FALSE), fsimil_methods())
+  expect_identical(info$description, unname(expected[info$method]))
+  distances <- fdist_methods(details = TRUE)
+  expect_identical(distances$description[distances$method == "jaccard"],
+                   "Jaccard distance")
+  for (details in list(NULL, NA, 1, c(TRUE, FALSE))) {
+    expect_error(fsimil_methods(details), "details")
+  }
+})

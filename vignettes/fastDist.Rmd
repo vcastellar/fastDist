@@ -70,7 +70,7 @@ For those methods, similarity is one minus the corresponding dissimilarity.
 
 ```{r}
 fdist_methods(details = TRUE)
-fsimil_methods()
+fsimil_methods(details = TRUE)
 ```
 
 The remainder of this section groups the methods by the kind of data they

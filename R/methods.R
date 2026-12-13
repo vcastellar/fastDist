@@ -1,9 +1,9 @@
-matrix_method <- function(fun, description, similarity = FALSE) {
+matrix_method <- function(fun, description, similarity_description = NA_character_) {
   force(fun)
   list(
     fun = function(A, B, p) fun(A, B),
     description = description,
-    similarity = similarity
+    similarity_description = similarity_description
   )
 }
 
@@ -13,10 +13,12 @@ matrix_method <- function(fun, description, similarity = FALSE) {
   minkowski = list(
     fun = function(A, B, p) .minkowski(A, B, if (is.null(p)) 2 else p),
     description = "Minkowski distance",
-    similarity = FALSE
+    similarity_description = NA_character_
   ),
-  correlation = matrix_method(.correlation, "correlation distance", similarity = TRUE),
-  cosine = matrix_method(.cosine, "cosine distance", similarity = TRUE),
+  correlation = matrix_method(.correlation, "correlation distance",
+    similarity_description = "Pearson correlation coefficient"),
+  cosine = matrix_method(.cosine, "cosine distance",
+    similarity_description = "Cosine similarity"),
   canberra = matrix_method(.canberra, "Canberra distance"),
   supremum = matrix_method(.supremum, "supremum distance"),
   squared_euclidean = matrix_method(.squared_euclidean, "squared Euclidean distance"),
@@ -30,14 +32,24 @@ matrix_method <- function(fun, description, similarity = FALSE) {
   mahalanobis = list(
     fun = function(A, B, p) .mahalanobis(A),
     description = "Mahalanobis distance",
-    similarity = FALSE
+    similarity_description = NA_character_
   ),
   hamming = matrix_method(.hamming, "Hamming distance"),
-  jaccard = matrix_method(.jaccard, "Jaccard distance", similarity = TRUE),
+  jaccard = matrix_method(.jaccard, "Jaccard distance",
+    similarity_description = "Jaccard similarity"),
   gower = matrix_method(.gower, "Gower distance")
 )
 
-.supports_similarity <- vapply(.distance_methods, `[[`, logical(1), "similarity")
+.similarity_descriptions <- vapply(
+  .distance_methods, `[[`, character(1), "similarity_description"
+)
+.supports_similarity <- !is.na(.similarity_descriptions)
+
+check_details <- function(details) {
+  if (!is.logical(details) || length(details) != 1L || is.na(details)) {
+    stop("details must be TRUE or FALSE.")
+  }
+}
 
 #' List Distance, Dissimilarity and Similarity Methods
 #'
@@ -45,18 +57,20 @@ matrix_method <- function(fun, description, similarity = FALSE) {
 #' [fsimil_methods()] lists the subset also available as similarities in [fsimil()].
 #'
 #' @param details A single logical value. Include method details if `TRUE`.
-#' @return A character vector of method names, or a data frame with columns
-#'   `method`, `description` and `similarity` when `details = TRUE`.
-#'   The logical column `similarity` indicates support for [fsimil()].
+#' @return By default, both functions return a character vector of method names.
+#'   With `details = TRUE`, both return a data frame with `method` and
+#'   `description`. Descriptions refer to the measure returned by the corresponding
+#'   function. For example, `jaccard` gives Jaccard distance in [fdist()] and
+#'   Jaccard similarity in [fsimil()]. The [fdist_methods()] table also includes
+#'   a logical `similarity` column indicating support for [fsimil()].
 #' @examples
 #' fdist_methods()
 #' fdist_methods(details = TRUE)
 #' fsimil_methods()
+#' fsimil_methods(details = TRUE)
 #' @export
 fdist_methods <- function(details = FALSE) {
-  if (!is.logical(details) || length(details) != 1L || is.na(details)) {
-    stop("details must be TRUE or FALSE.")
-  }
+  check_details(details)
   methods <- names(.distance_methods)
   if (!details) return(methods)
   data.frame(
@@ -69,6 +83,13 @@ fdist_methods <- function(details = FALSE) {
 
 #' @rdname fdist_methods
 #' @export
-fsimil_methods <- function() {
-  names(.supports_similarity)[.supports_similarity]
+fsimil_methods <- function(details = FALSE) {
+  check_details(details)
+  descriptions <- .similarity_descriptions[.supports_similarity]
+  if (!details) return(names(descriptions))
+  data.frame(
+    method = names(descriptions),
+    description = descriptions,
+    row.names = NULL
+  )
 }
